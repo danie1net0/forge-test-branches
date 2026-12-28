@@ -1,3 +1,15 @@
+# [2.2.0](https://github.com/danie1net0/forge-test-branches/compare/v2.1.0...v2.2.0) (2026-12-28)
+
+
+### Bug Fixes
+
+* **tooling:** corrige Rector e detecção de merge no pre-commit ([478a638](https://github.com/danie1net0/forge-test-branches/commit/478a6387bf5787ca764b0f468f25d22f949101e1))
+
+
+### Features
+
+* **deps:** adiciona PHP 8.6 e remove Laravel 11 ([556d989](https://github.com/danie1net0/forge-test-branches/commit/556d9894c552fa098a48e4a3d160b58f0f603e6d))
+
 # [2.1.0](https://github.com/danie1net0/forge-test-branches/compare/v2.0.0...v2.1.0) (2026-09-15)
 
 
