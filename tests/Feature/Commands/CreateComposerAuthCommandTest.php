@@ -3,12 +3,13 @@
 declare(strict_types=1);
 
 use Ddr\ForgeTestBranches\Commands\CreateComposerAuthCommand;
+use Illuminate\Support\Facades\File;
 
 beforeEach(function (): void {
     $authPath = base_path('auth.json');
 
     if (file_exists($authPath)) {
-        unlink($authPath);
+        File::delete($authPath);
     }
 });
 
@@ -16,7 +17,7 @@ afterEach(function (): void {
     $authPath = base_path('auth.json');
 
     if (file_exists($authPath)) {
-        unlink($authPath);
+        File::delete($authPath);
     }
 });
 

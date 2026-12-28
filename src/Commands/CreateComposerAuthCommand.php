@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Ddr\ForgeTestBranches\Commands;
 
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\File;
 
 class CreateComposerAuthCommand extends Command
 {
@@ -66,7 +67,7 @@ class CreateComposerAuthCommand extends Command
             return self::SUCCESS;
         }
 
-        if (! unlink($authPath)) {
+        if (! File::delete($authPath)) {
             $this->error('Failed to remove auth.json file.');
 
             return self::FAILURE;
