@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\File;
 use Laravel\Prompts\Prompt;
 
 beforeEach(function (): void {
@@ -25,7 +26,7 @@ test('exibe erro quando arquivo env não existe', function (): void {
 
     if (file_exists($envPath)) {
         $envBackup = file_get_contents($envPath);
-        unlink($envPath);
+        File::delete($envPath);
     }
 
     try {
@@ -70,7 +71,7 @@ test('adiciona variáveis ao env com sucesso', function (): void {
     } finally {
         $envBackup !== null
             ? file_put_contents($envPath, $envBackup)
-            : unlink($envPath);
+            : File::delete($envPath);
     }
 });
 
@@ -99,7 +100,7 @@ test('não adiciona variáveis quando já existem no env', function (): void {
     } finally {
         $envBackup !== null
             ? file_put_contents($envPath, $envBackup)
-            : unlink($envPath);
+            : File::delete($envPath);
     }
 });
 
@@ -126,7 +127,7 @@ test('gera webhook secret automaticamente quando vazio', function (): void {
     } finally {
         $envBackup !== null
             ? file_put_contents($envPath, $envBackup)
-            : unlink($envPath);
+            : File::delete($envPath);
     }
 });
 
@@ -135,7 +136,7 @@ test('cria arquivo gitlab-ci quando não existe', function (): void {
     $ciBackup = file_exists($ciPath) ? file_get_contents($ciPath) : null;
 
     if (file_exists($ciPath)) {
-        unlink($ciPath);
+        File::delete($ciPath);
     }
 
     try {
@@ -154,7 +155,7 @@ test('cria arquivo gitlab-ci quando não existe', function (): void {
     } finally {
         match (true) {
             $ciBackup !== null => file_put_contents($ciPath, $ciBackup),
-            file_exists($ciPath) => unlink($ciPath),
+            file_exists($ciPath) => File::delete($ciPath),
             default => null,
         };
     }
@@ -180,7 +181,7 @@ test('adiciona configuração ao gitlab-ci existente', function (): void {
     } finally {
         $ciBackup !== null
             ? file_put_contents($ciPath, $ciBackup)
-            : unlink($ciPath);
+            : File::delete($ciPath);
     }
 });
 
@@ -219,7 +220,7 @@ test('adiciona stages quando gitlab-ci existe sem seção stages', function (): 
     } finally {
         $ciBackup !== null
             ? file_put_contents($ciPath, $ciBackup)
-            : unlink($ciPath);
+            : File::delete($ciPath);
     }
 });
 
@@ -240,6 +241,6 @@ test('avisa quando configuração gitlab já existe', function (): void {
     } finally {
         $ciBackup !== null
             ? file_put_contents($ciPath, $ciBackup)
-            : unlink($ciPath);
+            : File::delete($ciPath);
     }
 });
