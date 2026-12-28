@@ -1,7 +1,7 @@
 # Forge Test Branches
 
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/ddr/forge-test-branches.svg?style=flat-square)](https://packagist.org/packages/ddr/forge-test-branches)
-[![GitHub Tests Action Status](https://img.shields.io/github/actions/workflow/status/danie1net0/forge-test-branches/run-tests.yml?branch=main&label=tests&style=flat-square)](https://github.com/ddr/forge-test-branches/actions?query=workflow%3Arun-tests+branch%3Amain)
+[![GitHub Tests Action Status](https://img.shields.io/github/actions/workflow/status/danie1net0/forge-test-branches/run-tests.yml?branch=master&label=tests&style=flat-square)](https://github.com/ddr/forge-test-branches/actions?query=workflow%3Arun-tests+branch%3Amaster)
 [![Total Downloads](https://img.shields.io/packagist/dt/ddr/forge-test-branches.svg?style=flat-square)](https://packagist.org/packages/ddr/forge-test-branches)
 
 **Idiomas:** [English](README.en.md) | Español | [Português](README.pt-BR.md)
@@ -146,8 +146,8 @@ Rama eliminada → Webhook dispara → Sitio + BD eliminados
 
 ## Requisitos
 
-- PHP 8.2+
-- Laravel 11+
+- PHP 8.4+
+- Laravel 12+
 - Cuenta Laravel Forge con un token de API para la [API v2 de Forge](https://forge.laravel.com/docs/api-reference/introduction)
 
 ## Instalación
