@@ -141,15 +141,7 @@ test('lista apenas ambientes órfãos com flag --orphans', function (): void {
 
 test('destrói ambientes órfãos com confirmação', function (): void {
     $orphanEnvironment = makeListEnvData('feat/removed', 'feat-removed', 200);
-    $fullEnvironment = new EnvironmentData(
-        branch: 'feat/removed',
-        slug: 'feat-removed',
-        domain: 'feat-removed.review.example.com',
-        serverId: 123,
-        siteId: 200,
-        databaseId: 10,
-        databaseUserId: 20,
-    );
+    $fullEnvironment = makeEnvironmentData('feat/removed', 200);
 
     $builder = Mockery::mock(EnvironmentBuilder::class);
     $builder->shouldReceive('listAll')
@@ -235,15 +227,7 @@ test('exibe erro quando filtra órfãos sem acesso ao remote', function (): void
 });
 
 test('exibe erro quando destruição de órfão falha', function (): void {
-    $fullEnvironment = new EnvironmentData(
-        branch: 'feat/removed',
-        slug: 'feat-removed',
-        domain: 'feat-removed.review.example.com',
-        serverId: 123,
-        siteId: 200,
-        databaseId: 10,
-        databaseUserId: 20,
-    );
+    $fullEnvironment = makeEnvironmentData('feat/removed', 200);
 
     $builder = Mockery::mock(EnvironmentBuilder::class);
     $builder->shouldReceive('listAll')
@@ -292,15 +276,7 @@ test('exibe warning quando ambiente órfão não é encontrado no find', functio
 });
 
 test('destrói órfãos sem confirmação com flag --force', function (): void {
-    $fullEnvironment = new EnvironmentData(
-        branch: 'feat/removed',
-        slug: 'feat-removed',
-        domain: 'feat-removed.review.example.com',
-        serverId: 123,
-        siteId: 200,
-        databaseId: 10,
-        databaseUserId: 20,
-    );
+    $fullEnvironment = makeEnvironmentData('feat/removed', 200);
 
     $builder = Mockery::mock(EnvironmentBuilder::class);
     $builder->shouldReceive('listAll')

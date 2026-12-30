@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Ddr\ForgeTestBranches\Data\EnvironmentData;
 use Ddr\ForgeTestBranches\Tests\TestCase;
 
 uses(TestCase::class)->in(__DIR__);
@@ -145,4 +146,19 @@ function forgeCertificateAttributes(array $overrides = []): array
         'updated_at' => '2025-07-30T09:00:00Z',
         ...$overrides,
     ];
+}
+
+function makeEnvironmentData(string $branch = 'feat/login', int $siteId = 100): EnvironmentData
+{
+    $slug = str_replace('/', '-', $branch);
+
+    return new EnvironmentData(
+        branch: $branch,
+        slug: $slug,
+        domain: "{$slug}.review.example.com",
+        serverId: 12345,
+        siteId: $siteId,
+        databaseId: 1,
+        databaseUserId: 2,
+    );
 }
