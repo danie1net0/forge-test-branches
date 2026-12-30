@@ -62,7 +62,7 @@ class InstallCommand extends Command
         $skipped = [];
 
         foreach ($variables as $key => $value) {
-            if (str_contains($envContent, "{$key}=")) {
+            if (str($envContent)->contains("{$key}=")) {
                 $skipped[] = $key;
 
                 continue;
@@ -172,7 +172,7 @@ class InstallCommand extends Command
         );
 
         $stubContent = File::get($stubPath);
-        $stubContent = str_replace('review.example.com', $domain, $stubContent);
+        $stubContent = str($stubContent)->replace('review.example.com', $domain)->toString();
 
         if (! File::exists($ciPath)) {
             File::put($ciPath, $stubContent);
@@ -183,7 +183,7 @@ class InstallCommand extends Command
 
         $existingContent = File::get($ciPath);
 
-        if (str_contains($existingContent, 'forge-test-branches')) {
+        if (str($existingContent)->contains('forge-test-branches')) {
             $this->components->warn('Forge Test Branches configuration already exists in .gitlab-ci.yml.');
 
             return;
@@ -196,15 +196,15 @@ class InstallCommand extends Command
 
     protected function addReviewStage(string $content): string
     {
-        if (! str_contains($content, 'stages:')) {
+        if (! str($content)->contains('stages:')) {
             return "stages:\n  - review\n\n" . $content;
         }
 
-        if (str_contains($content, 'review')) {
+        if (str($content)->contains('review')) {
             return $content;
         }
 
-        return str_replace("stages:\n", "stages:\n  - review\n", $content);
+        return str($content)->replace("stages:\n", "stages:\n  - review\n")->toString();
     }
 
     /**

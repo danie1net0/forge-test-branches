@@ -192,19 +192,20 @@ class EnvironmentBuilder
 
     protected function buildDatabaseName(string $slug): string
     {
-        $prefix = (string) config('forge-test-branches.database.prefix');
-        $name = $prefix . str_replace('-', '_', $slug);
+        $prefix = config('forge-test-branches.database.prefix');
+        $name = str($slug)->replace('-', '_')->prepend($prefix);
 
-        if (mb_strlen($name) <= self::MAX_MYSQL_IDENTIFIER_LENGTH) {
-            return $name;
+        if ($name->length() <= self::MAX_MYSQL_IDENTIFIER_LENGTH) {
+            return $name->toString();
         }
 
-        $hash = mb_substr(md5($slug), 0, 6);
-        $availableLength = self::MAX_MYSQL_IDENTIFIER_LENGTH - mb_strlen($prefix) - mb_strlen($hash) - 1;
-        $truncatedSlug = mb_substr(str_replace('-', '_', $slug), 0, $availableLength);
-        $truncatedSlug = mb_rtrim($truncatedSlug, '_');
+        $suffix = str(md5($slug))->substr(0, 6)->prepend('_');
 
-        return $prefix . $truncatedSlug . '_' . $hash;
+        return $name
+            ->substr(0, self::MAX_MYSQL_IDENTIFIER_LENGTH - $suffix->length())
+            ->rtrim('_')
+            ->append($suffix->toString())
+            ->toString();
     }
 
     protected function createDatabase(int $serverId, string $slug): DatabaseData
@@ -284,15 +285,14 @@ class EnvironmentBuilder
     /** @param array<string, string> $newVariables */
     protected function mergeEnvVariables(string $currentEnv, array $newVariables): string
     {
-        $lines = explode("\n", $currentEnv);
         $existing = [];
 
-        foreach ($lines as $line) {
-            if (str_starts_with(mb_trim($line), '#')) {
+        foreach (str($currentEnv)->explode("\n") as $line) {
+            if (str($line)->trim()->startsWith('#')) {
                 continue;
             }
 
-            $parts = explode('=', $line, 2);
+            $parts = str($line)->explode('=', 2);
 
             if (count($parts) === 2) {
                 $existing[$parts[0]] = $parts[1];
@@ -351,7 +351,7 @@ class EnvironmentBuilder
         $variables = [];
 
         foreach ($customVariables as $key => $value) {
-            $processed = str_replace('{slug}', $slug, (string) $value);
+            $processed = str($value)->replace('{slug}', $slug)->toString();
             $processed = $this->replaceEnvPlaceholders($processed);
             $variables[$key] = $processed;
         }
@@ -380,13 +380,13 @@ class EnvironmentBuilder
      */
     private function formatEnvironmentValue(string $value): string
     {
-        $value = str_replace(["\r\n", "\r", "\n"], ' ', $value);
+        $value = str($value)->replace(["\r\n", "\r", "\n"], ' ')->toString();
 
-        if (preg_match('/[\s#\'"\\\\$]/', $value) !== 1) {
+        if (! str($value)->isMatch('/[\s#\'"\\\\$]/')) {
             return $value;
         }
 
-        if (! str_contains($value, "'")) {
+        if (! str($value)->contains("'")) {
             return "'{$value}'";
         }
 
@@ -482,7 +482,7 @@ class EnvironmentBuilder
 
             return null;
         } catch (Throwable $throwable) {
-            $this->logger->error('Failed to delete ' . mb_strtolower($label), [...$context, 'error' => $throwable->getMessage()]);
+            $this->logger->error('Failed to delete ' . str($label)->lower(), [...$context, 'error' => $throwable->getMessage()]);
 
             return "{$label}: {$throwable->getMessage()}";
         }

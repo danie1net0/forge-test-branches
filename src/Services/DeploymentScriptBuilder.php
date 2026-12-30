@@ -19,7 +19,7 @@ class DeploymentScriptBuilder
         $customScript = config('forge-test-branches.deploy.script');
 
         if (is_string($customScript) && $customScript !== '') {
-            return str_replace('{branch}', $branch, $customScript);
+            return str($customScript)->replace('{branch}', $branch)->toString();
         }
 
         return $this->defaultScript($branch);
@@ -27,7 +27,7 @@ class DeploymentScriptBuilder
 
     private function validateBranchName(string $branch): void
     {
-        if (! preg_match(self::BRANCH_PATTERN, $branch)) {
+        if (! str($branch)->isMatch(self::BRANCH_PATTERN)) {
             throw new InvalidArgumentException("Branch name contains invalid characters: {$branch}");
         }
     }
@@ -76,7 +76,7 @@ class DeploymentScriptBuilder
             return "\n        \$FORGE_PHP artisan db:seed --force";
         }
 
-        if (! preg_match(self::CLASS_NAME_PATTERN, $seedClass)) {
+        if (! str($seedClass)->isMatch(self::CLASS_NAME_PATTERN)) {
             throw new InvalidArgumentException("Invalid seed class name: {$seedClass}");
         }
 
