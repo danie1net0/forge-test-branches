@@ -108,7 +108,7 @@ test('lança exceção quando instalação do site expira', function (): void {
 
     $action = fn (): SiteData => makeSiteResource($mockClient)->waitForInstallation(123, 100, 3, 1);
 
-    expect($action)->toThrow(ResourceTimeoutException::class, 'Timeout waiting for site installation (site 100) after 3 attempts');
+    expect($action)->toThrow(ResourceTimeoutException::class, 'Timeout waiting for site installation (site 100) after 3 attempts (last known state: status=installing, repository_status=installed).');
     $mockClient->assertSentCount(3);
 });
 
@@ -116,12 +116,12 @@ test('lança exceção imediatamente quando a instalação do site falha', funct
     Sleep::fake();
 
     $mockClient = new MockClient([
-        MockResponse::make(forgeDocument(forgeResource('sites', 100, forgeSiteAttributes('test.example.com', ['status' => $status])))),
+        MockResponse::make(forgeDocument(forgeResource('sites', 100, forgeSiteAttributes('test.example.com', ['status' => $status, 'repository' => null])))),
     ]);
 
     $action = fn (): SiteData => makeSiteResource($mockClient)->waitForInstallation(123, 100, 10, 5);
 
-    expect($action)->toThrow(ResourceFailedException::class);
+    expect($action)->toThrow(ResourceFailedException::class, "site installation (site 100) failed: status={$status}, repository_status=null");
     $mockClient->assertSentCount(1);
     Sleep::assertNeverSlept();
 })->with([
@@ -235,5 +235,5 @@ test('lança timeout se o arquivo .env nunca refletir a escrita', function (): v
 
     $action = fn (): string => makeSiteResource($mockClient)->waitForEnvironmentFileContaining(123, 456, 'DB_DATABASE=review_feat', 2, 1);
 
-    expect($action)->toThrow(ResourceTimeoutException::class);
+    expect($action)->toThrow(ResourceTimeoutException::class, 'Timeout waiting for environment file update (site 456) after 2 attempts (last known state: content length=11 bytes, missing="DB_DATABASE=review_feat").');
 });

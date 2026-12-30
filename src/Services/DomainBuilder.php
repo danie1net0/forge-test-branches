@@ -8,8 +8,8 @@ class DomainBuilder
 {
     public function build(string $branchSlug): string
     {
-        $pattern = (string) config('forge-test-branches.domain.pattern');
-        $base = (string) config('forge-test-branches.domain.base');
+        $pattern = config('forge-test-branches.domain.pattern');
+        $base = config('forge-test-branches.domain.base');
 
         return str_replace(
             ['{branch}', '{base}'],
@@ -20,7 +20,7 @@ class DomainBuilder
 
     public function extractSlugFromDomain(string $domain): ?string
     {
-        $pattern = (string) config('forge-test-branches.domain.pattern');
+        $pattern = config('forge-test-branches.domain.pattern');
         $base = (string) config('forge-test-branches.domain.base');
 
         $regex = '/^' . str_replace(

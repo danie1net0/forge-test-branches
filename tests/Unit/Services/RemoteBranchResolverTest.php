@@ -15,7 +15,7 @@ beforeEach(function (): void {
 
 test('resolve branches remotas via git ls-remote', function (): void {
     Process::fake([
-        '*' => new FakeProcessResult(output: "abc123\trefs/heads/main\ndef456\trefs/heads/feat/login\n"),
+        '*' => new FakeProcessResult(output: "abc123\trefs/heads/main\nwarning: redirecting\ndef456\trefs/heads/feat/login\n"),
     ]);
 
     $resolver = new RemoteBranchResolver();
@@ -54,9 +54,12 @@ test('retorna null quando ambos protocolos falham', function (): void {
 test('retorna null para provider não suportado', function (): void {
     config(['forge-test-branches.git.provider' => 'unsupported']);
 
+    Process::fake();
+
     $resolver = new RemoteBranchResolver();
 
     expect($resolver->resolve())->toBeNull();
+    Process::assertNothingRan();
 });
 
 test('resolve host correto para cada provider', function (string $provider, string $expectedHost): void {

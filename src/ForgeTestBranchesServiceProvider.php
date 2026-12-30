@@ -54,7 +54,7 @@ class ForgeTestBranchesServiceProvider extends PackageServiceProvider
     {
         /** @var array<string, mixed> $loggingConfig */
         $loggingConfig = config('forge-test-branches.logging', []);
-        $channelName = (string) ($loggingConfig['channel'] ?? 'forge-test-branches');
+        $channelName = $loggingConfig['channel'] ?? 'forge-test-branches';
 
         $this->app->make('config')->set("logging.channels.{$channelName}", [
             'driver' => $loggingConfig['driver'] ?? 'daily',

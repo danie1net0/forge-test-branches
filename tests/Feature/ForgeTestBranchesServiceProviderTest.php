@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
-use Ddr\ForgeTestBranches\ForgeTestBranches;
+use Ddr\ForgeTestBranches\{ForgeTestBranches, ForgeTestBranchesServiceProvider, Logger};
 use Ddr\ForgeTestBranches\Integrations\Forge\ForgeClient;
-use Ddr\ForgeTestBranches\Services\{BranchPatternMatcher, BranchSanitizer, DeploymentScriptBuilder, DomainBuilder, EnvironmentBuilder};
-use Illuminate\Support\Facades\Route;
+use Ddr\ForgeTestBranches\Services\{BranchPatternMatcher, BranchSanitizer, DeploymentScriptBuilder, DomainBuilder, EnvironmentBuilder, RemoteBranchResolver};
+use Illuminate\Routing\RouteCollection;
+use Illuminate\Support\Facades\{Artisan, Route};
 
 beforeEach(function (): void {
     config([
@@ -14,57 +15,74 @@ beforeEach(function (): void {
     ]);
 });
 
-test('registers ForgeClient as singleton', function (): void {
-    $client1 = resolve(ForgeClient::class);
-    $client2 = resolve(ForgeClient::class);
+test('registers each command', function (string $command): void {
+    expect(Artisan::all())->toHaveKey("forge-test-branches:{$command}");
+})->with([
+    'create',
+    'create-auth-json',
+    'deploy',
+    'destroy',
+    'install',
+    'list',
+    'test-connection',
+    'update-script',
+]);
 
-    expect($client1)->toBe($client2);
+test('registers each service as a singleton', function (string $service): void {
+    expect(resolve($service))->toBeInstanceOf($service)
+        ->toBe(resolve($service));
+})->with([
+    BranchPatternMatcher::class,
+    BranchSanitizer::class,
+    DeploymentScriptBuilder::class,
+    DomainBuilder::class,
+    EnvironmentBuilder::class,
+    ForgeClient::class,
+    ForgeTestBranches::class,
+    Logger::class,
+    RemoteBranchResolver::class,
+]);
+
+test('loads the webhook route only when it is enabled', function (bool $enabled): void {
+    config(['forge-test-branches.webhook.enabled' => $enabled]);
+
+    Route::setRoutes(new RouteCollection());
+
+    new ForgeTestBranchesServiceProvider($this->app)->packageBooted();
+
+    Route::getRoutes()->refreshNameLookups();
+
+    expect(Route::has('forge-test-branches.webhook'))->toBe($enabled);
+})->with([true, false]);
+
+test('registers the log channel from the config', function (): void {
+    config(['forge-test-branches.logging' => [
+        'channel' => 'review-apps',
+        'driver' => 'single',
+        'path' => '/logs/review-apps.log',
+        'days' => 7,
+        'level' => 'error',
+    ]]);
+
+    new ForgeTestBranchesServiceProvider($this->app)->packageRegistered();
+
+    expect(config('logging.channels.review-apps'))->toBe([
+        'driver' => 'single',
+        'path' => '/logs/review-apps.log',
+        'days' => 7,
+        'level' => 'error',
+    ]);
 });
 
-test('registers BranchSanitizer as singleton', function (): void {
-    $service1 = resolve(BranchSanitizer::class);
-    $service2 = resolve(BranchSanitizer::class);
+test('registers the default log channel when the config has no logging section', function (): void {
+    config(['forge-test-branches.logging' => [], 'logging.channels.forge-test-branches' => null]);
 
-    expect($service1)->toBe($service2);
-});
+    new ForgeTestBranchesServiceProvider($this->app)->packageRegistered();
 
-test('registers BranchPatternMatcher as singleton', function (): void {
-    $service1 = resolve(BranchPatternMatcher::class);
-    $service2 = resolve(BranchPatternMatcher::class);
-
-    expect($service1)->toBe($service2);
-});
-
-test('registers DomainBuilder as singleton', function (): void {
-    $service1 = resolve(DomainBuilder::class);
-    $service2 = resolve(DomainBuilder::class);
-
-    expect($service1)->toBe($service2);
-});
-
-test('registers DeploymentScriptBuilder as singleton', function (): void {
-    $service1 = resolve(DeploymentScriptBuilder::class);
-    $service2 = resolve(DeploymentScriptBuilder::class);
-
-    expect($service1)->toBe($service2);
-});
-
-test('registers EnvironmentBuilder as singleton', function (): void {
-    $service1 = resolve(EnvironmentBuilder::class);
-    $service2 = resolve(EnvironmentBuilder::class);
-
-    expect($service1)->toBe($service2);
-});
-
-test('registers ForgeTestBranches as singleton', function (): void {
-    $service1 = resolve(ForgeTestBranches::class);
-    $service2 = resolve(ForgeTestBranches::class);
-
-    expect($service1)->toBe($service2);
-});
-
-test('loads webhook routes when enabled', function (): void {
-    config(['forge-test-branches.webhook.enabled' => true]);
-
-    expect(Route::has('forge-test-branches.webhook'))->toBeTrue();
+    expect(config('logging.channels.forge-test-branches'))->toBe([
+        'driver' => 'daily',
+        'path' => storage_path('logs/forge-test-branches.log'),
+        'days' => 14,
+        'level' => 'debug',
+    ]);
 });

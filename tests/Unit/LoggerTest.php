@@ -115,3 +115,25 @@ test('loga warning sempre independente de enabled', function (): void {
     $logger = new Logger();
     $logger->warning('warning message');
 });
+
+test('is enabled and uses the channel of the package when the config has no logging section', function (): void {
+    config(['forge-test-branches.logging' => []]);
+
+    $channel = Mockery::mock(LoggerInterface::class);
+    $channel->shouldReceive('info')->once()->with('test message', []);
+
+    Log::shouldReceive('channel')->once()->with('forge-test-branches')->andReturn($channel);
+
+    new Logger()->info('test message');
+});
+
+test('accepts any truthy value to enable the logging', function (): void {
+    config(['forge-test-branches.logging.enabled' => 1]);
+
+    $channel = Mockery::mock(LoggerInterface::class);
+    $channel->shouldReceive('info')->once()->with('test message', []);
+
+    Log::shouldReceive('channel')->once()->andReturn($channel);
+
+    new Logger()->info('test message');
+});

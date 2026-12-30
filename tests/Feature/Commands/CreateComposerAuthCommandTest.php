@@ -6,19 +6,14 @@ use Ddr\ForgeTestBranches\Commands\CreateComposerAuthCommand;
 use Illuminate\Support\Facades\File;
 
 beforeEach(function (): void {
-    $authPath = base_path('auth.json');
+    $this->projectPath = sys_get_temp_dir() . '/' . uniqid('forge-test-branches-', true);
 
-    if (file_exists($authPath)) {
-        File::delete($authPath);
-    }
+    File::makeDirectory($this->projectPath);
+    $this->app->setBasePath($this->projectPath);
 });
 
 afterEach(function (): void {
-    $authPath = base_path('auth.json');
-
-    if (file_exists($authPath)) {
-        File::delete($authPath);
-    }
+    File::deleteDirectory($this->projectPath);
 });
 
 test('cria auth.json com configuração simples', function (): void {

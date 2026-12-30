@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 use Ddr\ForgeTestBranches\Data\DatabaseData;
 use Ddr\ForgeTestBranches\Exceptions\InvalidApiResponseException;
+use Ddr\ForgeTestBranches\Integrations\Forge\Concerns\ParsesJsonApiResponses;
 use Ddr\ForgeTestBranches\Integrations\Forge\ForgeConnector;
 use Ddr\ForgeTestBranches\Integrations\Forge\Requests\Databases\{GetDatabaseRequest, ListDatabasesRequest};
 use Ddr\ForgeTestBranches\Integrations\Forge\Requests\Sites\GetEnvironmentFileRequest;
 use Saloon\Http\Faking\{MockClient, MockResponse};
+use Saloon\Http\Response;
 
 test('lança exceção quando o campo data está ausente em um recurso único', function (): void {
     $mockClient = new MockClient([
@@ -85,4 +87,33 @@ test('lê um atributo string simples da resposta', function (): void {
     $response = $connector->send($request);
 
     expect($request->createDtoFromResponse($response))->toBe('APP_ENV=production');
+});
+
+test('flattens a resource into its attributes, with a numeric id', function (array $resource, array $expected): void {
+    $connector = new ForgeConnector('test-token', 'acme');
+    $connector->withMockClient(new MockClient([MockResponse::make(['data' => $resource])]));
+
+    $parser = new class() {
+        use ParsesJsonApiResponses;
+
+        /** @return array<string, mixed> */
+        public function parse(Response $response): array
+        {
+            return $this->resourceFromResponse($response);
+        }
+    };
+
+    expect($parser->parse($connector->send(new GetDatabaseRequest(123, 1))))->toBe($expected);
+})->with([
+    'with attributes' => [['id' => '1', 'attributes' => ['name' => 'db_one']], ['name' => 'db_one', 'id' => 1]],
+    'without attributes' => [['id' => '1'], ['id' => 1]],
+]);
+
+test('reads a missing string attribute as empty', function (): void {
+    $connector = new ForgeConnector('test-token', 'acme');
+    $connector->withMockClient(new MockClient([MockResponse::make(forgeDocument(forgeResource('environments', 456, [])))]));
+
+    $request = new GetEnvironmentFileRequest(123, 456);
+
+    expect($request->createDtoFromResponse($connector->send($request)))->toBe('');
 });
