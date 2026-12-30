@@ -117,11 +117,11 @@ class SiteResource
     ): string {
         return $this->waitUntil(
             fetchResource: fn (): string => $this->getEnvironmentFile($serverId, $siteId),
-            isReady: fn (string $content): bool => str_contains($content, $expectedSubstring),
+            isReady: fn (string $content): bool => str($content)->contains($expectedSubstring),
             maxAttempts: $maxAttempts,
             sleepSeconds: $sleepSeconds,
             resourceLabel: "environment file update (site {$siteId})",
-            describe: fn (string $content): string => 'content length=' . mb_strlen($content) . " bytes, missing=\"{$expectedSubstring}\"",
+            describe: fn (string $content): string => 'content length=' . str($content)->length() . " bytes, missing=\"{$expectedSubstring}\"",
         );
     }
 }

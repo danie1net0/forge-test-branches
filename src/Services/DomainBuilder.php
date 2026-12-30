@@ -11,11 +11,7 @@ class DomainBuilder
         $pattern = config('forge-test-branches.domain.pattern');
         $base = config('forge-test-branches.domain.base');
 
-        return str_replace(
-            ['{branch}', '{base}'],
-            [$branchSlug, $base],
-            $pattern
-        );
+        return str($pattern)->replace(['{branch}', '{base}'], [$branchSlug, $base])->toString();
     }
 
     public function extractSlugFromDomain(string $domain): ?string
@@ -23,16 +19,21 @@ class DomainBuilder
         $pattern = config('forge-test-branches.domain.pattern');
         $base = (string) config('forge-test-branches.domain.base');
 
-        $regex = '/^' . str_replace(
-            ['\{branch\}', '\{base\}'],
-            ['(?P<branch>.+)', preg_quote($base, '/')],
-            preg_quote($pattern, '/')
-        ) . '$/';
-
-        if (! preg_match($regex, $domain, $matches)) {
+        if (! str($pattern)->contains('{branch}')) {
             return null;
         }
 
-        return $matches['branch'];
+        $expression = str(preg_quote($pattern, '/'))
+            ->replace(['\{branch\}', '\{base\}'], ['(.+)', preg_quote($base, '/')])
+            ->wrap('/^', '$/')
+            ->toString();
+
+        $slug = str($domain)->match($expression)->toString();
+
+        if ($slug === '') {
+            return null;
+        }
+
+        return $slug;
     }
 }

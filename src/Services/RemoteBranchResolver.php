@@ -37,24 +37,6 @@ class RemoteBranchResolver
             return null;
         }
 
-        return $this->parseOutput($result->output());
-    }
-
-    /** @return array<string> */
-    private function parseOutput(string $output): array
-    {
-        $branches = [];
-
-        foreach (explode("\n", $output) as $line) {
-            $parts = explode("\t", $line);
-
-            if (count($parts) !== 2) {
-                continue;
-            }
-
-            $branches[] = str_replace('refs/heads/', '', $parts[1]);
-        }
-
-        return $branches;
+        return str($result->output())->matchAll('/\trefs\/heads\/(.+)/')->all();
     }
 }

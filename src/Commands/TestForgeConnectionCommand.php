@@ -82,7 +82,7 @@ class TestForgeConnectionCommand extends Command
 
         $this->line("Organization: <fg=yellow>{$organization}</>");
         $this->line("Server ID: <fg=yellow>{$serverId}</>");
-        $this->line('Token: <fg=yellow>' . mb_substr($token, 0, 10) . '...</>');
+        $this->line('Token: <fg=yellow>' . str($token)->substr(0, 10) . '...</>');
         $this->line("Repository: <fg=yellow>{$repository}</>");
         $this->newLine();
     }

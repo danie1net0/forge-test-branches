@@ -104,7 +104,7 @@ class ListEnvironmentsCommand extends Command
     /** @param array<EnvironmentData> $orphans */
     private function destroyOrphans(EnvironmentBuilder $builder, array $orphans): int
     {
-        $branchNames = implode(', ', array_map(fn (EnvironmentData $environment): string => $environment->branch, $orphans));
+        $branchNames = collect($orphans)->implode('branch', ', ');
 
         if (! $this->option('force') && ! $this->confirm("Destroy " . count($orphans) . " orphaned environment(s)? [{$branchNames}]")) {
             $this->info('Operation cancelled.');
