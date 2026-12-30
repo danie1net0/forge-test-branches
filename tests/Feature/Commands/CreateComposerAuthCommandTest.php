@@ -220,3 +220,25 @@ test('exibe erro quando unlink falha no cleanup', function (): void {
         rmdir($authPath);
     }
 });
+
+test('writes indented JSON without escaping slashes', function (): void {
+    putenv('AUTH_FLAG=true');
+
+    config(['forge-test-branches.composer_auth' => [
+        'url' => 'https://repo.example.com',
+        'flag' => '{env:AUTH_FLAG}',
+        'missing' => '{env:AUTH_MISSING}',
+    ]]);
+
+    $this->artisan(CreateComposerAuthCommand::class)->assertExitCode(0);
+
+    putenv('AUTH_FLAG');
+
+    expect(File::get(base_path('auth.json')))->toBe(implode("\n", [
+        '{',
+        '    "url": "https://repo.example.com",',
+        '    "flag": "1",',
+        '    "missing": ""',
+        '}',
+    ]));
+});

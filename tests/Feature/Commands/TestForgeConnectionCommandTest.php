@@ -6,6 +6,7 @@ use Ddr\ForgeTestBranches\Data\{DatabaseData, DatabaseUserData, SiteData};
 use Ddr\ForgeTestBranches\Integrations\Forge\{ForgeClient, ForgeConnector};
 use Ddr\ForgeTestBranches\Integrations\Forge\Requests\Sites\ListSitesRequest;
 use Ddr\ForgeTestBranches\Integrations\Forge\Resources\{DatabaseResource, DatabaseUserResource, SiteResource};
+use Illuminate\Support\Facades\Artisan;
 use Saloon\Http\Faking\{MockClient, MockResponse};
 
 beforeEach(function (): void {
@@ -76,61 +77,81 @@ test('testa conexão com sucesso', function (): void {
 
     app()->instance(ForgeClient::class, $forgeClient);
 
-    $this->artisan('forge-test-branches:test-connection')
-        ->expectsOutputToContain('Testing Forge API connection...')
-        ->expectsOutputToContain('Found 2 sites on server')
-        ->expectsOutputToContain('Found 1 databases')
-        ->expectsOutputToContain('Found 1 database users')
-        ->expectsOutputToContain('All tests passed!')
-        ->assertSuccessful();
+    config(['forge-test-branches.server_id' => '12345']);
+
+    expect(Artisan::call('forge-test-branches:test-connection'))->toBe(0)
+        ->and(commandOutput())->toBe(implode("\n", [
+            'Testing Forge API connection...',
+            '',
+            'Organization: test-org',
+            'Server ID: 12345',
+            'Token: test-token...',
+            'Repository: user/repo',
+            '',
+            '1. Testing server access...',
+            '   ✓ Found 2 sites on server',
+            '',
+            '2. Testing database access...',
+            '   ✓ Found 1 databases',
+            '',
+            '3. Testing database users access...',
+            '   ✓ Found 1 database users',
+            '',
+            'All tests passed! Forge API is accessible.',
+            '',
+        ]));
 });
 
 test('exibe erro de configuração antes de tentar conectar quando a organização não está definida', function (): void {
     config(['forge-test-branches.organization' => null]);
 
-    $this->artisan('forge-test-branches:test-connection')
-        ->expectsOutputToContain('Configuration error: Forge organization not configured')
-        ->assertFailed();
+    expect(Artisan::call('forge-test-branches:test-connection'))->toBe(1)
+        ->and(commandOutput())->toBe("Testing Forge API connection...\n\nConfiguration error: Forge organization not configured. Set FORGE_ORGANIZATION in your .env file.\n");
 });
 
-test('exibe erro com dica para 404 quando conexão falha', function (): void {
-    bindForgeClientWithMockedResponse(404);
+test('suggests the possible causes of each HTTP failure', function (int $status, array $causes): void {
+    bindForgeClientWithMockedResponse($status);
 
-    $this->artisan('forge-test-branches:test-connection')
-        ->expectsOutputToContain('Connection failed!')
-        ->expectsOutputToContain('Possible causes:')
-        ->expectsOutputToContain('Invalid FORGE_ORGANIZATION or FORGE_SERVER_ID')
-        ->assertFailed();
-});
+    expect(Artisan::call('forge-test-branches:test-connection'))->toBe(1);
 
-test('exibe erro com dica para 401 quando token é inválido', function (): void {
-    bindForgeClientWithMockedResponse(401);
+    $output = commandOutput();
 
-    $this->artisan('forge-test-branches:test-connection')
-        ->expectsOutputToContain('Connection failed!')
-        ->expectsOutputToContain('Possible causes:')
-        ->expectsOutputToContain('Invalid FORGE_API_TOKEN')
-        ->assertFailed();
-});
+    expect($output)->toContain("1. Testing server access...\nConnection failed!\n\nError: ")
+        ->toEndWith(implode("\n", ['', '', ...$causes, '']));
+})->with([
+    'not found' => [404, [
+        'Possible causes:',
+        '  • Invalid FORGE_ORGANIZATION or FORGE_SERVER_ID',
+        '  • Server does not belong to this organization',
+        '  • Server was deleted from Forge',
+    ]],
+    'unauthorized' => [401, [
+        'Possible causes:',
+        '  • Invalid FORGE_API_TOKEN',
+        '  • Token was revoked or expired',
+        '  • Token was created for the deprecated v1 API',
+        '  • Token is missing required scopes',
+    ]],
+    'forbidden' => [403, [
+        'Possible causes:',
+        '  • Invalid FORGE_API_TOKEN',
+        '  • Token was revoked or expired',
+        '  • Token was created for the deprecated v1 API',
+        '  • Token is missing required scopes',
+    ]],
+    'rate limited' => [429, [
+        'Possible causes:',
+        '  • Rate limit exceeded (60 requests/minute per token)',
+        '  • Wait a minute and try again',
+    ]],
+]);
 
-test('exibe dica de escopos quando a API retorna 403', function (): void {
-    bindForgeClientWithMockedResponse(403);
+test('suggests no cause for an HTTP failure it does not know', function (): void {
+    bindForgeClientWithMockedResponse(422);
 
-    $this->artisan('forge-test-branches:test-connection')
-        ->expectsOutputToContain('Organization: test-org')
-        ->expectsOutputToContain('Connection failed!')
-        ->expectsOutputToContain('Invalid FORGE_API_TOKEN')
-        ->expectsOutputToContain('Token is missing required scopes')
-        ->assertFailed();
-});
-
-test('exibe dica de rate limit quando a API retorna 429', function (): void {
-    bindForgeClientWithMockedResponse(429);
-
-    $this->artisan('forge-test-branches:test-connection')
-        ->expectsOutputToContain('Connection failed!')
-        ->expectsOutputToContain('Rate limit exceeded')
-        ->assertFailed();
+    expect(Artisan::call('forge-test-branches:test-connection'))->toBe(1)
+        ->and(commandOutput())->toContain('Connection failed!')
+        ->not->toContain('Possible causes:');
 });
 
 test('exibe erro genérico quando conexão falha sem código HTTP', function (): void {
@@ -144,8 +165,6 @@ test('exibe erro genérico quando conexão falha sem código HTTP', function ():
 
     app()->instance(ForgeClient::class, $forgeClient);
 
-    $this->artisan('forge-test-branches:test-connection')
-        ->expectsOutputToContain('Connection failed!')
-        ->expectsOutputToContain('Connection timeout')
-        ->assertFailed();
+    expect(Artisan::call('forge-test-branches:test-connection'))->toBe(1)
+        ->and(commandOutput())->toEndWith("Connection failed!\n\nError: Connection timeout\n\n");
 });

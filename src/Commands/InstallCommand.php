@@ -32,7 +32,6 @@ class InstallCommand extends Command
         $this->components->info('Installation completed!');
         $this->newLine();
         $this->components->bulletList([
-            'Run migrations: php artisan migrate',
             'Configure the GitLab webhook as described in the README',
         ]);
 
@@ -43,10 +42,6 @@ class InstallCommand extends Command
     {
         $this->call('vendor:publish', [
             '--tag' => 'forge-test-branches-config',
-        ]);
-
-        $this->call('vendor:publish', [
-            '--tag' => 'forge-test-branches-migrations',
         ]);
     }
 
@@ -67,14 +62,6 @@ class InstallCommand extends Command
         $skipped = [];
 
         foreach ($variables as $key => $value) {
-            if ($value === null) {
-                continue;
-            }
-
-            if ($value === '') {
-                continue;
-            }
-
             if (str_contains($envContent, "{$key}=")) {
                 $skipped[] = $key;
 
@@ -100,7 +87,7 @@ class InstallCommand extends Command
         $this->components->info('Variables added to .env.');
     }
 
-    /** @return array<string, string> */
+    /** @return array<string, int|string> */
     protected function collectEnvVariables(): array
     {
         $token = password(
@@ -157,7 +144,7 @@ class InstallCommand extends Command
             'FORGE_ORGANIZATION' => $organization,
             'FORGE_SERVER_ID' => $serverId,
             'FORGE_REVIEW_DOMAIN' => $domain,
-            'FORGE_GIT_PROVIDER' => (string) $provider,
+            'FORGE_GIT_PROVIDER' => $provider,
             'FORGE_GIT_REPOSITORY' => $repository,
             'FORGE_WEBHOOK_SECRET' => $webhookSecret,
         ];
@@ -201,54 +188,30 @@ class InstallCommand extends Command
             return;
         }
 
-        $reviewContent = $this->extractReviewJobContent($stubContent);
-
-        if (! str_contains($existingContent, 'stages:')) {
-            $existingContent = "stages:\n  - review\n\n" . $existingContent;
-        }
-
-        if (str_contains($existingContent, 'stages:') && ! str_contains($existingContent, 'review')) {
-            $existingContent = preg_replace(
-                '/stages:\n/',
-                "stages:\n  - review\n",
-                $existingContent
-            );
-        }
-
-        $existingContent .= "\n" . $reviewContent;
-        File::put($ciPath, $existingContent);
+        File::put($ciPath, $this->addReviewStage($existingContent) . "\n" . $this->extractReviewJobContent($stubContent));
 
         $this->components->info('Review apps configuration added to .gitlab-ci.yml.');
     }
 
-    protected function extractReviewJobContent(string $content): string
+    protected function addReviewStage(string $content): string
     {
-        $lines = explode("\n", $content);
-        $result = [];
-        $inJob = false;
-
-        foreach ($lines as $line) {
-            if (str_starts_with($line, '#') && ! $inJob) {
-                continue;
-            }
-
-            if (str_starts_with($line, 'stages:')) {
-                continue;
-            }
-
-            if (preg_match('/^\s+-\s+review$/', $line)) {
-                continue;
-            }
-
-            if (preg_match('/^[a-z_]+:/', $line)) {
-                $inJob = true;
-            }
-
-            if ($inJob) {
-                $result[] = $line;
-            }
+        if (! str_contains($content, 'stages:')) {
+            return "stages:\n  - review\n\n" . $content;
         }
 
-        return implode("\n", $result);
+        if (str_contains($content, 'review')) {
+            return $content;
+        }
+
+        return str_replace("stages:\n", "stages:\n  - review\n", $content);
+    }
+
+    /**
+     * The jobs start at the first top-level key after `stages`; everything
+     * above it is the header of the stub.
+     */
+    protected function extractReviewJobContent(string $content): string
+    {
+        return str($content)->match('/^(?!stages:)[a-z_]+:.*/ms')->toString();
     }
 }

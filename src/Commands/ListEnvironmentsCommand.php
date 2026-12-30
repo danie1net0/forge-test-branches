@@ -52,37 +52,35 @@ class ListEnvironmentsCommand extends Command
             $this->warn('Could not fetch remote branches. Showing all environments without status.');
         }
 
-        $rows = $this->buildTableRows($environments, $remoteBranches);
+        if ($shouldFilterOrphans && $remoteBranches === null) {
+            $this->error('Cannot filter orphans without remote branch data.');
 
-        if ($shouldFilterOrphans) {
-            if ($remoteBranches === null) {
-                $this->error('Cannot filter orphans without remote branch data.');
-
-                return self::FAILURE;
-            }
-
-            $rows = array_filter($rows, fn (array $row): bool => $row[2] === 'Orphan');
+            return self::FAILURE;
         }
 
-        if ($rows === []) {
-            $message = 'No review environments found.';
+        if ($shouldFilterOrphans) {
+            $environments = array_filter($environments, fn (EnvironmentData $environment): bool => $this->isOrphan($environment, $remoteBranches));
+        }
 
-            if ($shouldFilterOrphans) {
-                $message = 'No orphaned environments found.';
-            }
-
-            $this->info($message);
+        if ($environments === []) {
+            $this->info('No orphaned environments found.');
 
             return self::SUCCESS;
         }
 
-        $this->table(['Branch', 'Domain', 'Status', 'Site ID'], array_values($rows));
+        $this->table(['Branch', 'Domain', 'Status', 'Site ID'], $this->buildTableRows($environments, $remoteBranches));
 
         if (! $this->option('destroy-orphans')) {
             return self::SUCCESS;
         }
 
-        return $this->destroyOrphans($builder, $environments, $remoteBranches ?? []);
+        return $this->destroyOrphans($builder, $environments);
+    }
+
+    /** @param array<string>|null $remoteBranches */
+    private function isOrphan(EnvironmentData $environment, ?array $remoteBranches): bool
+    {
+        return $remoteBranches !== null && ! in_array($environment->branch, $remoteBranches, true);
     }
 
     /**
@@ -92,34 +90,20 @@ class ListEnvironmentsCommand extends Command
      */
     private function buildTableRows(array $environments, ?array $remoteBranches): array
     {
-        return array_map(function (EnvironmentData $environment) use ($remoteBranches): array {
-            $status = 'Active';
+        $rows = [];
 
-            if ($remoteBranches !== null && ! in_array($environment->branch, $remoteBranches, true)) {
-                $status = 'Orphan';
-            }
+        foreach ($environments as $environment) {
+            $status = $this->isOrphan($environment, $remoteBranches) ? 'Orphan' : 'Active';
 
-            return [$environment->branch, $environment->domain, $status, $environment->siteId];
-        }, $environments);
-    }
-
-    /**
-     * @param array<EnvironmentData> $environments
-     * @param array<string> $remoteBranches
-     */
-    private function destroyOrphans(EnvironmentBuilder $builder, array $environments, array $remoteBranches): int
-    {
-        $orphans = array_filter(
-            $environments,
-            fn (EnvironmentData $environment): bool => ! in_array($environment->branch, $remoteBranches, true)
-        );
-
-        if ($orphans === []) {
-            $this->info('No orphaned environments to destroy.');
-
-            return self::SUCCESS;
+            $rows[] = [$environment->branch, $environment->domain, $status, $environment->siteId];
         }
 
+        return $rows;
+    }
+
+    /** @param array<EnvironmentData> $orphans */
+    private function destroyOrphans(EnvironmentBuilder $builder, array $orphans): int
+    {
         $branchNames = implode(', ', array_map(fn (EnvironmentData $environment): string => $environment->branch, $orphans));
 
         if (! $this->option('force') && ! $this->confirm("Destroy " . count($orphans) . " orphaned environment(s)? [{$branchNames}]")) {
