@@ -22,6 +22,10 @@ class DomainBuilder
         $pattern = config('forge-test-branches.domain.pattern');
         $base = (string) config('forge-test-branches.domain.base');
 
+        if (! str($pattern)->contains('{branch}')) {
+            return null;
+        }
+
         $expression = str(preg_quote($pattern, '/'))
             ->replace(['\{branch\}', '\{base\}'], ['(.+)', preg_quote($base, '/')])
             ->wrap('/^', '$/')
