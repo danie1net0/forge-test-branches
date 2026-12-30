@@ -13,21 +13,8 @@ beforeEach(function (): void {
     ]);
 });
 
-function makeEnvironment(string $branch = 'feat/new', string $slug = 'feat-new'): EnvironmentData
-{
-    return new EnvironmentData(
-        branch: $branch,
-        slug: $slug,
-        domain: "{$slug}.review.example.com",
-        serverId: 123,
-        siteId: 456,
-        databaseId: 789,
-        databaseUserId: 101,
-    );
-}
-
 test('cria ambiente com sucesso', function (): void {
-    $environment = makeEnvironment();
+    $environment = makeEnvironmentData('feat/new');
 
     $builder = Mockery::mock(EnvironmentBuilder::class);
     $builder->shouldReceive('create')
@@ -43,7 +30,7 @@ test('cria ambiente com sucesso', function (): void {
 });
 
 test('destrói ambiente com sucesso', function (): void {
-    $environment = makeEnvironment('feat/to-destroy', 'feat-to-destroy');
+    $environment = makeEnvironmentData('feat/to-destroy');
 
     $builder = Mockery::mock(EnvironmentBuilder::class);
     $builder->shouldReceive('find')
@@ -71,7 +58,7 @@ test('lança exceção ao tentar destruir ambiente inexistente', function (): vo
 })->throws(RuntimeException::class, 'Environment not found for branch: feat/nonexistent');
 
 test('executa deploy com sucesso', function (): void {
-    $environment = makeEnvironment('feat/to-deploy', 'feat-to-deploy');
+    $environment = makeEnvironmentData('feat/to-deploy');
 
     $builder = Mockery::mock(EnvironmentBuilder::class);
     $builder->shouldReceive('find')
@@ -99,7 +86,7 @@ test('lança exceção ao tentar fazer deploy em ambiente inexistente', function
 })->throws(RuntimeException::class, 'Environment not found for branch: feat/nonexistent');
 
 test('encontra ambiente existente', function (): void {
-    $environment = makeEnvironment('feat/existing', 'feat-existing');
+    $environment = makeEnvironmentData('feat/existing');
 
     $builder = Mockery::mock(EnvironmentBuilder::class);
     $builder->shouldReceive('find')
@@ -111,7 +98,7 @@ test('encontra ambiente existente', function (): void {
     $result = $forgeTestBranches->find('feat/existing');
 
     expect($result)->not->toBeNull()
-        ->siteId->toBe(456);
+        ->siteId->toBe(100);
 });
 
 test('retorna null quando ambiente não existe', function (): void {
@@ -144,8 +131,8 @@ test('verifica se ambiente existe', function (): void {
 
 test('lista todos os ambientes', function (): void {
     $environments = [
-        makeEnvironment('feat/one', 'feat-one'),
-        makeEnvironment('feat/two', 'feat-two'),
+        makeEnvironmentData('feat/one'),
+        makeEnvironmentData('feat/two'),
     ];
 
     $builder = Mockery::mock(EnvironmentBuilder::class);

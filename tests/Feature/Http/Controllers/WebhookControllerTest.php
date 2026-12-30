@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Illuminate\Testing\TestResponse;
-use Ddr\ForgeTestBranches\Data\EnvironmentData;
 use Ddr\ForgeTestBranches\Services\EnvironmentBuilder;
 
 beforeEach(function (): void {
@@ -13,19 +12,6 @@ beforeEach(function (): void {
     ]);
     config(['forge-test-branches.webhook.secret' => 'test-secret']);
 });
-
-function makeWebhookEnvData(string $branch, string $slug): EnvironmentData
-{
-    return new EnvironmentData(
-        branch: $branch,
-        slug: $slug,
-        domain: "{$slug}.review.example.com",
-        serverId: 123,
-        siteId: 456,
-        databaseId: 789,
-        databaseUserId: 101,
-    );
-}
 
 /** @param array<string, mixed> $payload */
 function postGitLabWebhook(object $testCase, array $payload = [], string $event = 'Push Hook'): TestResponse
@@ -120,7 +106,7 @@ test('não retorna mal configurado para eventos que já foram ignorados antes de
 });
 
 test('destrói ambiente ao receber webhook de deleção', function (): void {
-    $environment = makeWebhookEnvData('feat/to-destroy', 'feat-to-destroy');
+    $environment = makeEnvironmentData('feat/to-destroy');
 
     $builder = Mockery::mock(EnvironmentBuilder::class);
     $builder->shouldReceive('find')
@@ -142,7 +128,7 @@ test('destrói ambiente ao receber webhook de deleção', function (): void {
 });
 
 test('retorna erro genérico quando destruição falha', function (): void {
-    $environment = makeWebhookEnvData('feat/error', 'feat-error');
+    $environment = makeEnvironmentData('feat/error');
 
     $builder = Mockery::mock(EnvironmentBuilder::class);
     $builder->shouldReceive('find')
@@ -197,7 +183,7 @@ test('retorna ambiente não encontrado para branch inexistente via GitHub', func
 });
 
 test('destrói ambiente via webhook do GitHub', function (): void {
-    $environment = makeWebhookEnvData('feat/github-destroy', 'feat-github-destroy');
+    $environment = makeEnvironmentData('feat/github-destroy');
 
     $builder = Mockery::mock(EnvironmentBuilder::class);
     $builder->shouldReceive('find')

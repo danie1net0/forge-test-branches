@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Ddr\ForgeTestBranches\Data\EnvironmentData;
 use Ddr\ForgeTestBranches\Services\EnvironmentBuilder;
 
 beforeEach(function (): void {
@@ -11,19 +10,6 @@ beforeEach(function (): void {
         'forge-test-branches.organization' => 'test-org',
     ]);
 });
-
-function makeEnvData(string $branch, string $slug): EnvironmentData
-{
-    return new EnvironmentData(
-        branch: $branch,
-        slug: $slug,
-        domain: "{$slug}.review.example.com",
-        serverId: 123,
-        siteId: 456,
-        databaseId: 789,
-        databaseUserId: 101,
-    );
-}
 
 test('displays error when branch is not specified', function (): void {
     $this->artisan('forge-test-branches:deploy')
@@ -46,7 +32,7 @@ test('displays error when environment does not exist', function (): void {
 });
 
 test('deploys successfully', function (): void {
-    $environment = makeEnvData('feat/to-deploy', 'feat-to-deploy');
+    $environment = makeEnvironmentData('feat/to-deploy');
 
     $builder = Mockery::mock(EnvironmentBuilder::class);
     $builder->shouldReceive('find')
@@ -66,7 +52,7 @@ test('deploys successfully', function (): void {
 });
 
 test('displays error when deploy fails', function (): void {
-    $environment = makeEnvData('feat/error', 'feat-error');
+    $environment = makeEnvironmentData('feat/error');
 
     $builder = Mockery::mock(EnvironmentBuilder::class);
     $builder->shouldReceive('find')

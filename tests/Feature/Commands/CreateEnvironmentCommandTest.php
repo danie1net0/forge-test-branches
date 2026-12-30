@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Ddr\ForgeTestBranches\Data\EnvironmentData;
 use Ddr\ForgeTestBranches\Services\EnvironmentBuilder;
 
 beforeEach(function (): void {
@@ -13,19 +12,6 @@ beforeEach(function (): void {
     ]);
 });
 
-function makeEnvironmentData(string $branch, string $slug): EnvironmentData
-{
-    return new EnvironmentData(
-        branch: $branch,
-        slug: $slug,
-        domain: "{$slug}.review.example.com",
-        serverId: 123,
-        siteId: 456,
-        databaseId: 789,
-        databaseUserId: 101,
-    );
-}
-
 test('displays error when branch is not specified', function (): void {
     $this->artisan('forge-test-branches:create')
         ->expectsOutput('Branch not specified. Use --branch=branch-name or set CI_COMMIT_REF_NAME')
@@ -33,7 +19,7 @@ test('displays error when branch is not specified', function (): void {
 });
 
 test('displays warning when environment already exists', function (): void {
-    $environment = makeEnvironmentData('feat/existing', 'feat-existing');
+    $environment = makeEnvironmentData('feat/existing');
 
     $builder = Mockery::mock(EnvironmentBuilder::class);
     $builder->shouldReceive('find')
@@ -50,7 +36,7 @@ test('displays warning when environment already exists', function (): void {
 });
 
 test('creates environment successfully', function (): void {
-    $environment = makeEnvironmentData('feat/new', 'feat-new');
+    $environment = makeEnvironmentData('feat/new');
 
     $builder = Mockery::mock(EnvironmentBuilder::class);
     $builder->shouldReceive('find')

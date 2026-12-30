@@ -241,15 +241,15 @@ class EnvironmentBuilder
             $serverId,
             new CreateSiteData(
                 name: $domain,
-                type: (string) config('forge-test-branches.site.project_type'),
+                type: config()->string('forge-test-branches.site.project_type'),
                 webDirectory: (string) config('forge-test-branches.site.directory'),
                 isIsolated: (bool) config('forge-test-branches.site.isolated'),
                 phpVersion: (string) config('forge-test-branches.site.php_version'),
-                sourceControlProvider: (string) config('forge-test-branches.git.provider'),
-                repository: (string) config('forge-test-branches.git.repository'),
+                sourceControlProvider: config()->string('forge-test-branches.git.provider'),
+                repository: config()->string('forge-test-branches.git.repository'),
                 branch: $branch,
                 installComposerDependencies: true,
-                zeroDowntimeDeployments: (bool) config('forge-test-branches.site.zero_downtime_deployments', false),
+                zeroDowntimeDeployments: (bool) config('forge-test-branches.site.zero_downtime_deployments'),
             )
         );
     }
@@ -284,10 +284,6 @@ class EnvironmentBuilder
         $existing = [];
 
         foreach ($lines as $line) {
-            if (in_array(mb_trim($line), ['', '0'], true)) {
-                continue;
-            }
-
             if (str_starts_with(mb_trim($line), '#')) {
                 continue;
             }
@@ -331,8 +327,8 @@ class EnvironmentBuilder
 
         $this->forge->domains()->waitForEnabled($serverId, $siteId, $domainRecord->id);
 
-        $verificationMethod = (string) config('forge-test-branches.ssl.verification_method', 'http-01');
-        $keyType = (string) config('forge-test-branches.ssl.key_type', 'ecdsa');
+        $verificationMethod = config()->string('forge-test-branches.ssl.verification_method', 'http-01');
+        $keyType = config()->string('forge-test-branches.ssl.key_type', 'ecdsa');
         $certificate = $this->forge->domains()->obtainLetsEncryptCertificate($serverId, $siteId, $domainRecord->id, $verificationMethod, $keyType);
         $this->forge->domains()->waitForCertificateActivation($serverId, $siteId, $domainRecord->id, $certificate->id);
     }
@@ -361,19 +357,9 @@ class EnvironmentBuilder
 
     protected function replaceEnvPlaceholders(string $value): string
     {
-        return (string) preg_replace_callback(
-            '/\{env:([A-Z_]+)\}/',
-            function (array $matches): string {
-                $envValue = env($matches[1]);
-
-                if ($envValue === null) {
-                    return '';
-                }
-
-                return (string) $envValue;
-            },
-            $value
-        );
+        return str($value)
+            ->replaceMatches('/\{env:([A-Z_]+)\}/', fn (array $matches): string => (string) env($matches[1]))
+            ->toString();
     }
 
     /**
