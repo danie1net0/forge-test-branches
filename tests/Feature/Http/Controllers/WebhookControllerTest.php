@@ -40,7 +40,7 @@ function postGitHubWebhook(object $testCase, array $payload = [], string $event 
     ], $jsonPayload);
 }
 
-test('ignora eventos que não são push hook', function (): void {
+test('ignores events other than the push hook', function (): void {
     postGitLabWebhook($this, [], 'Merge Request Hook')
         ->assertOk()
         ->assertJson(['message' => 'Event ignored']);
@@ -51,7 +51,7 @@ test('ignora eventos que não são push hook', function (): void {
     ]);
 });
 
-test('ignora quando não é deleção de branch', function (): void {
+test('ignores a push that does not delete the branch', function (): void {
     postGitLabWebhook($this, [
         'ref' => 'refs/heads/feat/test',
         'after' => 'abc123',
@@ -65,7 +65,7 @@ test('ignora quando não é deleção de branch', function (): void {
     ]);
 });
 
-test('retorna ambiente não encontrado quando branch não existe', function (): void {
+test('answers that the environment was not found when the branch has none', function (): void {
     $builder = Mockery::mock(EnvironmentBuilder::class);
     $builder->shouldReceive('find')
         ->once()
@@ -88,7 +88,7 @@ test('retorna ambiente não encontrado quando branch não existe', function (): 
     ]);
 });
 
-test('retorna erro genérico sem tentar destruir quando a busca do ambiente falha', function (): void {
+test('answers with a generic error, destroying nothing, when the environment lookup fails', function (): void {
     $builder = Mockery::mock(EnvironmentBuilder::class);
     $builder->shouldReceive('find')
         ->once()
@@ -113,7 +113,7 @@ test('retorna erro genérico sem tentar destruir quando a busca do ambiente falh
     ]);
 });
 
-test('retorna 500 sem consultar o ambiente quando o pacote está mal configurado', function (): void {
+test('answers with 500, without looking the environment up, when the package is misconfigured', function (): void {
     config(['forge-test-branches.organization' => null]);
 
     postGitLabWebhook($this, [
@@ -130,7 +130,7 @@ test('retorna 500 sem consultar o ambiente quando o pacote está mal configurado
     ]);
 });
 
-test('não retorna mal configurado para eventos que já foram ignorados antes de checar a config', function (): void {
+test('does not report a misconfiguration for events ignored before the config is checked', function (): void {
     config(['forge-test-branches.organization' => null]);
 
     postGitLabWebhook($this, [], 'Merge Request Hook')
@@ -138,7 +138,7 @@ test('não retorna mal configurado para eventos que já foram ignorados antes de
         ->assertJson(['message' => 'Event ignored']);
 });
 
-test('destrói ambiente ao receber webhook de deleção', function (): void {
+test('destroys the environment when the branch is deleted', function (): void {
     $environment = makeEnvironmentData('feat/to-destroy');
 
     $builder = Mockery::mock(EnvironmentBuilder::class);
@@ -160,7 +160,7 @@ test('destrói ambiente ao receber webhook de deleção', function (): void {
         ->assertJson(['message' => 'Environment destroyed successfully']);
 });
 
-test('retorna erro genérico quando destruição falha', function (): void {
+test('answers with a generic error when the destruction fails', function (): void {
     $environment = makeEnvironmentData('feat/error');
 
     $builder = Mockery::mock(EnvironmentBuilder::class);
@@ -189,13 +189,13 @@ test('retorna erro genérico quando destruição falha', function (): void {
     ]);
 });
 
-test('ignora eventos GitHub que não são delete', function (): void {
+test('ignores GitHub events other than delete', function (): void {
     postGitHubWebhook($this, [], 'push')
         ->assertOk()
         ->assertJson(['message' => 'Event ignored']);
 });
 
-test('ignora delete do GitHub quando ref_type não é branch', function (): void {
+test('ignores a GitHub delete whose ref_type is not a branch', function (): void {
     postGitHubWebhook($this, [
         'ref' => 'v1.0.0',
         'ref_type' => 'tag',
@@ -204,7 +204,7 @@ test('ignora delete do GitHub quando ref_type não é branch', function (): void
         ->assertJson(['message' => 'Not a branch deletion']);
 });
 
-test('retorna ambiente não encontrado para branch inexistente via GitHub', function (): void {
+test('answers that the environment was not found for an unknown GitHub branch', function (): void {
     $builder = Mockery::mock(EnvironmentBuilder::class);
     $builder->shouldReceive('find')
         ->once()
@@ -221,7 +221,7 @@ test('retorna ambiente não encontrado para branch inexistente via GitHub', func
         ->assertJson(['message' => 'Environment not found']);
 });
 
-test('destrói ambiente via webhook do GitHub', function (): void {
+test('destroys the environment through the GitHub webhook', function (): void {
     $environment = makeEnvironmentData('feat/github-destroy');
 
     $builder = Mockery::mock(EnvironmentBuilder::class);

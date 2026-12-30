@@ -13,7 +13,7 @@ beforeEach(function (): void {
     ]);
 });
 
-test('resolve branches remotas via git ls-remote', function (): void {
+test('reads the remote branches with git ls-remote', function (): void {
     Process::fake([
         '*' => new FakeProcessResult(output: "abc123\trefs/heads/main\nwarning: redirecting\ndef456\trefs/heads/feat/login\n"),
     ]);
@@ -23,7 +23,7 @@ test('resolve branches remotas via git ls-remote', function (): void {
     expect($resolver->resolve())->toBe(['main', 'feat/login']);
 });
 
-test('tenta SSH quando HTTPS falha', function (): void {
+test('tries SSH when HTTPS fails', function (): void {
     $calls = 0;
 
     Process::fake(function () use (&$calls): FakeProcessResult {
@@ -41,7 +41,7 @@ test('tenta SSH quando HTTPS falha', function (): void {
     expect($resolver->resolve())->toBe(['main']);
 });
 
-test('retorna null quando ambos protocolos falham', function (): void {
+test('returns null when both protocols fail', function (): void {
     Process::fake([
         '*' => new FakeProcessResult(exitCode: 128),
     ]);
@@ -51,7 +51,7 @@ test('retorna null quando ambos protocolos falham', function (): void {
     expect($resolver->resolve())->toBeNull();
 });
 
-test('retorna null para provider não suportado', function (): void {
+test('returns null for an unsupported provider', function (): void {
     config(['forge-test-branches.git.provider' => 'unsupported']);
 
     Process::fake();
@@ -62,7 +62,7 @@ test('retorna null para provider não suportado', function (): void {
     Process::assertNothingRan();
 });
 
-test('resolve host correto para cada provider', function (string $provider, string $expectedHost): void {
+test('uses the host of each provider', function (string $provider, string $expectedHost): void {
     config(['forge-test-branches.git.provider' => $provider]);
 
     Process::fake([
@@ -80,7 +80,7 @@ test('resolve host correto para cada provider', function (string $provider, stri
     ['bitbucket', 'bitbucket.org'],
 ]);
 
-test('retorna array vazio quando repositório não tem branches', function (): void {
+test('returns an empty array when the repository has no branches', function (): void {
     Process::fake([
         '*' => new FakeProcessResult(output: ''),
     ]);

@@ -7,19 +7,19 @@ use Ddr\ForgeTestBranches\Integrations\Forge\ForgeConnector;
 use Ddr\ForgeTestBranches\Integrations\Forge\Requests\Databases\GetDatabaseUserRequest;
 use Saloon\Http\Faking\{MockClient, MockResponse};
 
-test('resolve endpoint corretamente', function (): void {
+test('resolves the endpoint', function (): void {
     $request = new GetDatabaseUserRequest(123, 3);
 
     expect($request->resolveEndpoint())->toBe('/servers/123/database/users/3');
 });
 
-test('usa método GET', function (): void {
+test('uses the GET method', function (): void {
     $request = new GetDatabaseUserRequest(123, 3);
 
     expect($request->getMethod()->value)->toBe('GET');
 });
 
-test('retorna DatabaseUserData do response', function (): void {
+test('returns the DatabaseUserData of the response', function (): void {
     $mockClient = new MockClient([
         GetDatabaseUserRequest::class => MockResponse::make(forgeDocument(forgeResource('databaseUsers', 3, forgeDatabaseUserAttributes('user_one')))),
     ]);

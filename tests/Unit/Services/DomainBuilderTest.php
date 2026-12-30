@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Ddr\ForgeTestBranches\Services\DomainBuilder;
 
-test('constrói domínio com padrão configurado', function (): void {
+test('builds the domain with the configured pattern', function (): void {
     config([
         'forge-test-branches.domain.pattern' => '{branch}.{base}',
         'forge-test-branches.domain.base' => 'review.example.com',
@@ -15,7 +15,7 @@ test('constrói domínio com padrão configurado', function (): void {
     expect($builder->build('feat-hu-123'))->toBe('feat-hu-123.review.example.com');
 });
 
-test('suporta padrão customizado', function (): void {
+test('supports a custom pattern', function (): void {
     config([
         'forge-test-branches.domain.pattern' => 'review-{branch}.{base}',
         'forge-test-branches.domain.base' => 'example.com',
@@ -26,7 +26,7 @@ test('suporta padrão customizado', function (): void {
     expect($builder->build('feat-hu-123'))->toBe('review-feat-hu-123.example.com');
 });
 
-test('extrai slug de domínio com padrão default', function (): void {
+test('extracts the slug of a domain with the default pattern', function (): void {
     config([
         'forge-test-branches.domain.pattern' => '{branch}.{base}',
         'forge-test-branches.domain.base' => 'review.example.com',
@@ -37,7 +37,7 @@ test('extrai slug de domínio com padrão default', function (): void {
     expect($builder->extractSlugFromDomain('feat-hu-123.review.example.com'))->toBe('feat-hu-123');
 });
 
-test('extrai slug de domínio com padrão customizado', function (): void {
+test('extracts the slug of a domain with a custom pattern', function (): void {
     config([
         'forge-test-branches.domain.pattern' => 'review-{branch}.{base}',
         'forge-test-branches.domain.base' => 'example.com',
@@ -48,7 +48,7 @@ test('extrai slug de domínio com padrão customizado', function (): void {
     expect($builder->extractSlugFromDomain('review-feat-hu-123.example.com'))->toBe('feat-hu-123');
 });
 
-test('retorna null para domínio que não corresponde ao padrão', function (): void {
+test('returns null for a domain that does not match the pattern', function (): void {
     config([
         'forge-test-branches.domain.pattern' => '{branch}.{base}',
         'forge-test-branches.domain.base' => 'review.example.com',
@@ -60,7 +60,7 @@ test('retorna null para domínio que não corresponde ao padrão', function (): 
         ->and($builder->extractSlugFromDomain('review.example.com'))->toBeNull();
 });
 
-test('extractSlugFromDomain é o inverso de build', function (): void {
+test('extracts from a built domain the slug that it was built with', function (): void {
     config([
         'forge-test-branches.domain.pattern' => '{branch}.{base}',
         'forge-test-branches.domain.base' => 'review.example.com',

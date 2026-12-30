@@ -11,7 +11,7 @@ use Ddr\ForgeTestBranches\Integrations\Forge\Requests\Sites\GetEnvironmentFileRe
 use Saloon\Http\Faking\{MockClient, MockResponse};
 use Saloon\Http\Response;
 
-test('lança exceção quando o campo data está ausente em um recurso único', function (): void {
+test('throws when a single resource has no data field', function (): void {
     $mockClient = new MockClient([
         GetDatabaseRequest::class => MockResponse::make(['meta' => []]),
     ]);
@@ -26,7 +26,7 @@ test('lança exceção quando o campo data está ausente em um recurso único', 
         ->toThrow(InvalidApiResponseException::class, 'The Forge API response is missing the expected "data" field.');
 });
 
-test('lança exceção quando o campo id está ausente no recurso', function (): void {
+test('throws when the resource has no id field', function (): void {
     $mockClient = new MockClient([
         GetDatabaseRequest::class => MockResponse::make(['data' => ['type' => 'databases', 'attributes' => []]]),
     ]);
@@ -41,7 +41,7 @@ test('lança exceção quando o campo id está ausente no recurso', function ():
         ->toThrow(InvalidApiResponseException::class, 'The Forge API response is missing the expected "id" field.');
 });
 
-test('lança exceção quando o campo data está ausente em uma coleção', function (): void {
+test('throws when a collection has no data field', function (): void {
     $mockClient = new MockClient([
         ListDatabasesRequest::class => MockResponse::make(['meta' => []]),
     ]);
@@ -56,7 +56,7 @@ test('lança exceção quando o campo data está ausente em uma coleção', func
         ->toThrow(InvalidApiResponseException::class, 'The Forge API response is missing the expected "data" field.');
 });
 
-test('extraAttributes sobrescreve os atributos e id sempre vence', function (): void {
+test('overrides the attributes with the extra ones, but never the id', function (): void {
     $mockClient = new MockClient([
         GetDatabaseRequest::class => MockResponse::make(forgeDocument(forgeResource('databases', 1, forgeDatabaseAttributes('db_one', [
             'server_id' => 999,
@@ -75,7 +75,7 @@ test('extraAttributes sobrescreve os atributos e id sempre vence', function (): 
         ->serverId->toBe(123);
 });
 
-test('lê um atributo string simples da resposta', function (): void {
+test('reads a string attribute of the response', function (): void {
     $mockClient = new MockClient([
         GetEnvironmentFileRequest::class => MockResponse::make(forgeDocument(forgeResource('environments', 456, ['content' => 'APP_ENV=production']))),
     ]);

@@ -7,21 +7,21 @@ use Ddr\ForgeTestBranches\Integrations\Forge\ForgeConnector;
 use Ddr\ForgeTestBranches\Integrations\Forge\Requests\Databases\CreateDatabaseUserRequest;
 use Saloon\Http\Faking\{MockClient, MockResponse};
 
-test('resolve endpoint corretamente', function (): void {
+test('resolves the endpoint', function (): void {
     $data = new CreateDatabaseUserData(name: 'test_user', password: 'secret123', databaseIds: [1]);
     $request = new CreateDatabaseUserRequest(123, $data);
 
     expect($request->resolveEndpoint())->toBe('/servers/123/database/users');
 });
 
-test('usa método POST', function (): void {
+test('uses the POST method', function (): void {
     $data = new CreateDatabaseUserData(name: 'test_user', password: 'secret123', databaseIds: [1]);
     $request = new CreateDatabaseUserRequest(123, $data);
 
     expect($request->getMethod()->value)->toBe('POST');
 });
 
-test('envia database_ids no corpo', function (): void {
+test('sends database_ids in the body', function (): void {
     $data = new CreateDatabaseUserData(name: 'test_user', password: 'secret123', databaseIds: [1]);
     $request = new CreateDatabaseUserRequest(123, $data);
 
@@ -32,7 +32,7 @@ test('envia database_ids no corpo', function (): void {
     ]);
 });
 
-test('cria usuário de database e retorna DTO correto', function (): void {
+test('creates the database user and returns its DTO', function (): void {
     $mockClient = new MockClient([
         CreateDatabaseUserRequest::class => MockResponse::make(forgeDocument(forgeResource('databaseUsers', 2, [
             'name' => 'test_user',

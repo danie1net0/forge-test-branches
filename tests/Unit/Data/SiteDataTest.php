@@ -35,7 +35,7 @@ test('creates instance with all parameters', function (): void {
         ->phpVersion->toBe('php84');
 });
 
-test('mapeia atributos aninhados do repositório', function (): void {
+test('maps the nested attributes of the repository', function (): void {
     $data = SiteData::from([
         'id' => 456,
         'server_id' => 123,
@@ -58,7 +58,7 @@ test('mapeia atributos aninhados do repositório', function (): void {
         ->quickDeploy->toBeFalse();
 });
 
-test('indica se o site e o repositório terminaram de instalar', function (string $status, ?string $repositoryStatus, bool $expected): void {
+test('tells whether the site and the repository finished installing', function (string $status, ?string $repositoryStatus, bool $expected): void {
     $data = new SiteData(
         id: 456,
         serverId: 123,
@@ -69,53 +69,53 @@ test('indica se o site e o repositório terminaram de instalar', function (strin
 
     expect($data->isInstalled())->toBe($expected);
 })->with([
-    'instalado' => ['installed', 'installed', true],
-    'nunca publicado' => ['never-deployed', 'installed', true],
-    'publicado' => ['deployed', 'installed', true],
-    'deploy em andamento não bloqueia' => ['deploying', 'installed', true],
-    'em manutenção' => ['maintenance', 'installed', true],
-    'criando' => ['creating', null, false],
-    'instalando' => ['installing', null, false],
-    'repositório instalando' => ['installed', 'installing', false],
-    'sem repositório ainda' => ['installed', null, false],
-    'repositório sendo removido' => ['installed', 'removing', false],
+    'installed' => ['installed', 'installed', true],
+    'never deployed' => ['never-deployed', 'installed', true],
+    'deployed' => ['deployed', 'installed', true],
+    'a running deployment does not block' => ['deploying', 'installed', true],
+    'in maintenance' => ['maintenance', 'installed', true],
+    'creating' => ['creating', null, false],
+    'installing' => ['installing', null, false],
+    'repository installing' => ['installed', 'installing', false],
+    'no repository yet' => ['installed', null, false],
+    'repository being removed' => ['installed', 'removing', false],
     'unknown repository status' => ['installed', 'some-future-status', false],
-    'falhou mesmo com repositório instalado' => ['failed', 'installed', false],
+    'failed even with the repository installed' => ['failed', 'installed', false],
 ]);
 
-test('reconhece status desconhecido como ainda não instalado', function (): void {
+test('takes an unknown status for not installed yet', function (): void {
     $data = new SiteData(id: 456, serverId: 123, name: 'test.example.com', status: 'some-future-status', repositoryStatus: 'installed');
 
     expect($data->isInstalled())->toBeFalse();
 });
 
-test('indica quando a instalação do site falhou', function (string $status, bool $expected): void {
+test('tells when the site installation failed', function (string $status, bool $expected): void {
     $data = new SiteData(id: 456, serverId: 123, name: 'test.example.com', status: $status);
 
     expect($data->hasFailedInstallation())->toBe($expected);
 })->with([
-    'falhou' => ['failed', true],
-    'sendo removido' => ['removing', true],
-    'sendo desinstalado' => ['uninstalling', true],
-    'instalado' => ['installed', false],
-    'instalando' => ['installing', false],
-    'em deploy' => ['deploying', false],
+    'failed' => ['failed', true],
+    'being removed' => ['removing', true],
+    'being uninstalled' => ['uninstalling', true],
+    'installed' => ['installed', false],
+    'installing' => ['installing', false],
+    'deploying' => ['deploying', false],
 ]);
 
-test('não considera falha um status desconhecido', function (): void {
+test('does not take an unknown status for a failure', function (): void {
     $data = new SiteData(id: 456, serverId: 123, name: 'test.example.com', status: 'some-future-status');
 
     expect($data->hasFailedInstallation())->toBeFalse();
 });
 
-test('indica se o site está sendo removido', function (string $status, bool $expected): void {
+test('tells whether the site is being removed', function (string $status, bool $expected): void {
     $data = new SiteData(id: 456, serverId: 123, name: 'test.example.com', status: $status);
 
     expect($data->isBeingRemoved())->toBe($expected);
 })->with([
-    'sendo removido' => ['removing', true],
-    'sendo desinstalado' => ['uninstalling', true],
-    'instalado' => ['installed', false],
-    'falhou' => ['failed', false],
+    'being removed' => ['removing', true],
+    'being uninstalled' => ['uninstalling', true],
+    'installed' => ['installed', false],
+    'failed' => ['failed', false],
     'unknown status' => ['some-future-status', false],
 ]);

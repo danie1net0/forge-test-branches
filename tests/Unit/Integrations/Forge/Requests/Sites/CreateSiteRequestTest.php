@@ -7,19 +7,19 @@ use Ddr\ForgeTestBranches\Integrations\Forge\ForgeConnector;
 use Ddr\ForgeTestBranches\Integrations\Forge\Requests\Sites\CreateSiteRequest;
 use Saloon\Http\Faking\{MockClient, MockResponse};
 
-test('resolve endpoint corretamente', function (): void {
+test('resolves the endpoint', function (): void {
     $request = new CreateSiteRequest(123, new CreateSiteData(name: 'test.example.com', type: 'php'));
 
     expect($request->resolveEndpoint())->toBe('/servers/123/sites');
 });
 
-test('usa método POST', function (): void {
+test('uses the POST method', function (): void {
     $request = new CreateSiteRequest(123, new CreateSiteData(name: 'test.example.com', type: 'php'));
 
     expect($request->getMethod()->value)->toBe('POST');
 });
 
-test('envia repositório junto com a criação do site', function (): void {
+test('sends the repository along with the site', function (): void {
     $request = new CreateSiteRequest(123, new CreateSiteData(
         name: 'test.example.com',
         type: 'laravel',
@@ -43,13 +43,13 @@ test('envia repositório junto com a criação do site', function (): void {
     ]);
 });
 
-test('não envia zero-downtime deployments ligado por padrão', function (): void {
+test('does not turn zero-downtime deployments on by default', function (): void {
     $request = new CreateSiteRequest(123, new CreateSiteData(name: 'test.example.com', type: 'php'));
 
     expect($request->body()->all())->toHaveKey('zero_downtime_deployments', false);
 });
 
-test('envia redirecionamento www e subdomínios curinga exigidos pela API', function (): void {
+test('sends the www redirect and the wildcard subdomains that the API requires', function (): void {
     $request = new CreateSiteRequest(123, new CreateSiteData(name: 'test.example.com', type: 'php'));
 
     expect($request->body()->all())
@@ -57,7 +57,7 @@ test('envia redirecionamento www e subdomínios curinga exigidos pela API', func
         ->toHaveKey('allow_wildcard_subdomains', false);
 });
 
-test('cria site e retorna DTO correto', function (): void {
+test('creates the site and returns its DTO', function (): void {
     $mockClient = new MockClient([
         CreateSiteRequest::class => MockResponse::make(forgeDocument(forgeResource('sites', 100, forgeSiteAttributes('test.example.com', [
             'status' => 'creating',

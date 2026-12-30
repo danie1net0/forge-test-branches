@@ -6,7 +6,7 @@ use Psr\Log\LoggerInterface;
 use Ddr\ForgeTestBranches\Logger;
 use Illuminate\Support\Facades\Log;
 
-test('não loga info quando logging está desabilitado', function (): void {
+test('does not log info when the logging is disabled', function (): void {
     config([
         'forge-test-branches.logging.enabled' => false,
         'forge-test-branches.logging.channel' => 'forge-test-branches',
@@ -23,7 +23,7 @@ test('não loga info quando logging está desabilitado', function (): void {
     $logger->info('test message');
 });
 
-test('não loga debug quando logging está desabilitado', function (): void {
+test('does not log debug when the logging is disabled', function (): void {
     config([
         'forge-test-branches.logging.enabled' => false,
         'forge-test-branches.logging.channel' => 'forge-test-branches',
@@ -40,7 +40,7 @@ test('não loga debug quando logging está desabilitado', function (): void {
     $logger->debug('test message');
 });
 
-test('loga info quando logging está habilitado', function (): void {
+test('logs info when the logging is enabled', function (): void {
     config([
         'forge-test-branches.logging.enabled' => true,
         'forge-test-branches.logging.channel' => 'forge-test-branches',
@@ -59,7 +59,7 @@ test('loga info quando logging está habilitado', function (): void {
     $logger->info('test message', ['key' => 'value']);
 });
 
-test('loga debug quando logging está habilitado', function (): void {
+test('logs debug when the logging is enabled', function (): void {
     config([
         'forge-test-branches.logging.enabled' => true,
         'forge-test-branches.logging.channel' => 'forge-test-branches',
@@ -78,7 +78,7 @@ test('loga debug quando logging está habilitado', function (): void {
     $logger->debug('test message');
 });
 
-test('loga error sempre independente de enabled', function (): void {
+test('logs an error even when the logging is disabled', function (): void {
     config([
         'forge-test-branches.logging.enabled' => false,
         'forge-test-branches.logging.channel' => 'forge-test-branches',
@@ -97,7 +97,7 @@ test('loga error sempre independente de enabled', function (): void {
     $logger->error('error message', ['error' => 'details']);
 });
 
-test('loga warning sempre independente de enabled', function (): void {
+test('logs a warning even when the logging is disabled', function (): void {
     config([
         'forge-test-branches.logging.enabled' => false,
         'forge-test-branches.logging.channel' => 'forge-test-branches',

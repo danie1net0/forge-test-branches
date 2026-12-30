@@ -212,7 +212,7 @@ function expectFailedSiteInstallation(array $mocks): void
     $mocks['sites']->shouldReceive('waitForInstallation')->once()->andThrow(new RuntimeException('Site installation failed'));
 }
 
-test('cria ambiente completo com sucesso', function (): void {
+test('creates a complete environment', function (): void {
     $mocks = makeForgeMocks();
     $recorder = expectEnvironmentCreation($mocks, 'review_feat_hu_123', 'feat-hu-123.review.example.com');
 
@@ -242,7 +242,7 @@ test('cria ambiente completo com sucesso', function (): void {
         ]);
 });
 
-test('cria site com repositório, branch, dependências do composer e zero-downtime desligado', function (): void {
+test('creates the site with repository, branch, composer dependencies and zero-downtime off', function (): void {
     config(['forge-test-branches.site.isolated' => true]);
 
     $mocks = makeForgeMocks();
@@ -267,7 +267,7 @@ test('cria site com repositório, branch, dependências do composer e zero-downt
     ]);
 });
 
-test('encontra ambiente existente via Forge API', function (): void {
+test('finds an existing environment through the Forge API', function (): void {
     $mocks = makeForgeMocks();
 
     $mocks['sites']->shouldReceive('findByName')
@@ -294,7 +294,7 @@ test('encontra ambiente existente via Forge API', function (): void {
         ->databaseUserId->toBe(20);
 });
 
-test('retorna null quando site não existe', function (): void {
+test('returns null when the site does not exist', function (): void {
     $mocks = makeForgeMocks();
 
     $mocks['sites']->shouldReceive('findByName')
@@ -305,7 +305,7 @@ test('retorna null quando site não existe', function (): void {
     expect(makeEnvironmentBuilder($mocks['forge'])->find('feat/nonexistent'))->toBeNull();
 });
 
-test('retorna null quando o site encontrado está sendo removido', function (string $status): void {
+test('returns null when the site is being removed', function (string $status): void {
     $mocks = makeForgeMocks();
 
     $mocks['sites']->shouldReceive('findByName')
@@ -315,11 +315,11 @@ test('retorna null quando o site encontrado está sendo removido', function (str
 
     expect(makeEnvironmentBuilder($mocks['forge'])->find('feat/removing'))->toBeNull();
 })->with([
-    'sendo removido' => ['removing'],
-    'sendo desinstalado' => ['uninstalling'],
+    'being removed' => ['removing'],
+    'being uninstalled' => ['uninstalling'],
 ]);
 
-test('verifica que ambiente existe', function (): void {
+test('tells that an environment exists', function (): void {
     $mocks = makeForgeMocks();
 
     $mocks['sites']->shouldReceive('findByName')
@@ -332,7 +332,7 @@ test('verifica que ambiente existe', function (): void {
     expect(makeEnvironmentBuilder($mocks['forge'])->exists('feat/exists'))->toBeTrue();
 });
 
-test('verifica que ambiente não existe', function (): void {
+test('tells that an environment does not exist', function (): void {
     $mocks = makeForgeMocks();
 
     $mocks['sites']->shouldReceive('findByName')->once()->andReturnNull();
@@ -340,7 +340,7 @@ test('verifica que ambiente não existe', function (): void {
     expect(makeEnvironmentBuilder($mocks['forge'])->exists('feat/not-exists'))->toBeFalse();
 });
 
-test('destrói ambiente removendo recursos na ordem correta', function (): void {
+test('destroys the resources of the environment in the right order', function (): void {
     $environment = makeEnvironmentData('feat/hu-456', 200);
 
     $mocks = makeForgeMocks();
@@ -352,7 +352,7 @@ test('destrói ambiente removendo recursos na ordem correta', function (): void 
     makeEnvironmentBuilder($mocks['forge'])->destroy($environment);
 });
 
-test('destrói ambiente sem database quando não existe', function (): void {
+test('destroys an environment that has no database', function (): void {
     $environment = new EnvironmentData(
         branch: 'feat/no-db',
         slug: 'feat-no-db',
@@ -370,7 +370,7 @@ test('destrói ambiente sem database quando não existe', function (): void {
     makeEnvironmentBuilder($mocks['forge'])->destroy($environment);
 });
 
-test('executa deploy de ambiente existente', function (): void {
+test('deploys an existing environment', function (): void {
     $environment = makeEnvironmentData('feat/hu-789', 300);
 
     $mocks = makeForgeMocks();
@@ -380,7 +380,7 @@ test('executa deploy de ambiente existente', function (): void {
     makeEnvironmentBuilder($mocks['forge'])->deploy($environment);
 });
 
-test('envia dados corretos para criação de usuário de database', function (): void {
+test('creates the database user with the expected data', function (): void {
     $mocks = makeForgeMocks();
     $recorder = expectEnvironmentCreation($mocks, 'review_feat_test', 'feat-test.review.example.com');
 
@@ -399,7 +399,7 @@ test('envia dados corretos para criação de usuário de database', function ():
         ->and($recorder->environment)->toContain('DB_PASSWORD=' . $capturedData['password']);
 });
 
-test('trunca nome do database respeitando limite de 32 caracteres', function (): void {
+test('truncates the database name to 32 characters', function (): void {
     $mocks = makeForgeMocks();
     $recorder = expectEnvironmentCreation($mocks, 'review_sprint_16_feature_d2c80c', 'sprint-16-feature-test-branches.review.example.com');
 
@@ -411,7 +411,7 @@ test('trunca nome do database respeitando limite de 32 caracteres', function ():
         ->and($recorder->databaseUser->name)->toBe($databaseName);
 });
 
-test('processa placeholders {slug} e {env:VAR} nas variáveis de ambiente', function (): void {
+test('replaces the {slug} and {env:VAR} placeholders of the environment variables', function (): void {
     putenv('BASE_APP_KEY=key123');
 
     config([
@@ -436,7 +436,7 @@ test('processa placeholders {slug} e {env:VAR} nas variáveis de ambiente', func
     putenv('BASE_APP_KEY');
 });
 
-test('grava valores do .env em formato que o phpdotenv aceita sem interpolar $', function (): void {
+test('writes the .env values in a format that phpdotenv accepts, without interpolating $', function (): void {
     config([
         'forge-test-branches.env_variables' => [
             'MAIL_FROM_NAME' => 'ESC Solutions',
@@ -472,7 +472,7 @@ test('grava valores do .env em formato que o phpdotenv aceita sem interpolar $',
         ->toContain('DB_DATABASE=review_feat_quotes');
 });
 
-test('substitui quebras de linha por espaço para não corromper o merge na próxima atualização', function (): void {
+test('replaces line breaks with spaces, so that the next update merges correctly', function (): void {
     config([
         'forge-test-branches.env_variables' => [
             'MULTI_LINE' => "line one\nline two\r\nline three\rline four",
@@ -490,7 +490,7 @@ test('substitui quebras de linha por espaço para não corromper o merge na pró
         ->toHaveKey('MULTI_LINE', 'line one line two line three line four');
 });
 
-test('lista todos os ambientes de review do servidor', function (): void {
+test('lists every review environment of the server', function (): void {
     $mocks = makeForgeMocks();
 
     $mocks['sites']->shouldReceive('list')
@@ -513,7 +513,7 @@ test('lista todos os ambientes de review do servidor', function (): void {
         ->domain->toBe('fix-bug.review.example.com');
 });
 
-test('retorna array vazio quando não há ambientes de review', function (): void {
+test('returns an empty array when there are no review environments', function (): void {
     $mocks = makeForgeMocks();
 
     $mocks['sites']->shouldReceive('list')
@@ -524,7 +524,7 @@ test('retorna array vazio quando não há ambientes de review', function (): voi
     expect(makeEnvironmentBuilder($mocks['forge'])->listAll())->toBeEmpty();
 });
 
-test('usa repositoryBranch do site como branch do ambiente', function (): void {
+test('uses the repository branch of the site as the branch of the environment', function (): void {
     $mocks = makeForgeMocks();
 
     $mocks['sites']->shouldReceive('list')
@@ -548,7 +548,7 @@ test('uses the slug as the branch when the site has no repository branch', funct
     expect($environments[0]->branch)->toBe('feat-login');
 });
 
-test('cria ambiente com certificado SSL no domínio do site quando habilitado', function (): void {
+test('obtains a certificate for the site domain when SSL is enabled', function (): void {
     config(['forge-test-branches.ssl.enabled' => true]);
 
     $mocks = makeForgeMocks();
@@ -579,7 +579,7 @@ test('cria ambiente com certificado SSL no domínio do site quando habilitado', 
         ->domain->toBe('feat-ssl.review.example.com');
 });
 
-test('faz rollback quando o domínio não é encontrado para emitir SSL', function (): void {
+test('rolls back when the domain of the certificate is not found', function (): void {
     config(['forge-test-branches.ssl.enabled' => true]);
 
     $mocks = makeForgeMocks();
@@ -607,7 +607,7 @@ test('faz rollback quando o domínio não é encontrado para emitir SSL', functi
         ->toThrow(RuntimeException::class, 'Domain not found on site: feat-ssl.review.example.com');
 });
 
-test('não habilita quick deploy quando desabilitado', function (): void {
+test('does not enable quick deploy when it is disabled', function (): void {
     config(['forge-test-branches.deploy.quick_deploy' => false]);
 
     $mocks = makeForgeMocks();
@@ -620,7 +620,7 @@ test('não habilita quick deploy quando desabilitado', function (): void {
         ->and($recorder->calls)->not->toContain('sites.enableQuickDeploy');
 });
 
-test('lança exceção de configuração quando o server_id não está definido, sem criar recursos', function (mixed $serverId): void {
+test('throws a configuration error without a valid server_id, creating nothing', function (mixed $serverId): void {
     config(['forge-test-branches.server_id' => $serverId]);
 
     $mocks = makeForgeMocks();
@@ -631,14 +631,14 @@ test('lança exceção de configuração quando o server_id não está definido,
     expect(fn (): EnvironmentData => makeEnvironmentBuilder($mocks['forge'])->create('feat/invalid'))
         ->toThrow(ConfigurationException::class, 'Forge server ID not configured');
 })->with([
-    'ausente' => [null],
+    'missing' => [null],
     'zero' => [0],
-    'negativo' => [-1],
-    'não numérico' => ['abc'],
+    'negative' => [-1],
+    'not numeric' => ['abc'],
     'fraction below one' => ['0.5'],
 ]);
 
-test('lança exceção de configuração para tipo de site inválido, sem criar recursos', function (?string $projectType): void {
+test('throws a configuration error for an invalid site type, creating nothing', function (?string $projectType): void {
     config(['forge-test-branches.site.project_type' => $projectType]);
 
     $mocks = makeForgeMocks();
@@ -653,7 +653,7 @@ test('lança exceção de configuração para tipo de site inválido, sem criar 
     'missing' => [null],
 ]);
 
-test('lança exceção de configuração para provedor git inválido, sem criar recursos', function (?string $gitProvider): void {
+test('throws a configuration error for an invalid git provider, creating nothing', function (?string $gitProvider): void {
     config(['forge-test-branches.git.provider' => $gitProvider]);
 
     $mocks = makeForgeMocks();
@@ -668,7 +668,7 @@ test('lança exceção de configuração para provedor git inválido, sem criar 
     'missing' => [null],
 ]);
 
-test('lança exceção de configuração quando o repositório não está definido, sem criar recursos', function (?string $repository): void {
+test('throws a configuration error without a repository, creating nothing', function (?string $repository): void {
     config(['forge-test-branches.git.repository' => $repository]);
 
     $mocks = makeForgeMocks();
@@ -683,7 +683,7 @@ test('lança exceção de configuração quando o repositório não está defini
     'empty' => [''],
 ]);
 
-test('faz rollback da database quando a instalação da database expira', function (): void {
+test('rolls back the database when its installation times out', function (): void {
     $mocks = makeForgeMocks();
 
     $mocks['databases']->shouldReceive('create')->once()->andReturn(makeDatabaseData(1, 'review_feat_fail', 'installing'));
@@ -700,7 +700,7 @@ test('faz rollback da database quando a instalação da database expira', functi
         ->toThrow(RuntimeException::class, 'Timeout waiting for database installation');
 });
 
-test('faz rollback apenas da database quando a criação do usuário falha', function (): void {
+test('rolls back only the database when the user cannot be created', function (): void {
     $mocks = makeForgeMocks();
 
     $mocks['databases']->shouldReceive('create')->once()->andReturn(makeDatabaseData(1, 'review_feat_userfail'));
@@ -716,7 +716,7 @@ test('faz rollback apenas da database quando a criação do usuário falha', fun
         ->toThrow(RuntimeException::class, 'User creation failed');
 });
 
-test('faz rollback do usuário e da database quando a espera do usuário expira', function (): void {
+test('rolls back the user and the database when the user installation times out', function (): void {
     $mocks = makeForgeMocks();
 
     $mocks['databases']->shouldReceive('create')->once()->andReturn(makeDatabaseData(1, 'review_feat_userwait'));
@@ -734,7 +734,7 @@ test('faz rollback do usuário e da database quando a espera do usuário expira'
         ->toThrow(RuntimeException::class, 'Timeout waiting for database user installation');
 });
 
-test('faz rollback completo quando a criação do site falha', function (): void {
+test('rolls back the user and the database when the site cannot be created', function (): void {
     $mocks = makeForgeMocks();
 
     $mocks['databases']->shouldReceive('create')->once()->andReturn(makeDatabaseData(1, 'review_feat_sitefail'));
@@ -751,7 +751,7 @@ test('faz rollback completo quando a criação do site falha', function (): void
         ->toThrow(RuntimeException::class, 'Unprocessable Entity (422)');
 });
 
-test('faz rollback completo quando a escrita do .env nunca é confirmada', function (): void {
+test('rolls back everything when the .env update is never confirmed', function (): void {
     $mocks = makeForgeMocks();
 
     $mocks['databases']->shouldReceive('create')->once()->andReturn(makeDatabaseData(1, 'review_feat_envfail'));
@@ -773,7 +773,7 @@ test('faz rollback completo quando a escrita do .env nunca é confirmada', funct
         ->toThrow(RuntimeException::class, 'Timeout waiting for environment file update');
 });
 
-test('faz rollback completo quando o deploy falha', function (): void {
+test('rolls back everything when the deploy fails', function (): void {
     $mocks = makeForgeMocks();
 
     $mocks['databases']->shouldReceive('create')->once()->andReturn(makeDatabaseData(1, 'review_feat_deployfail'));
@@ -797,7 +797,7 @@ test('faz rollback completo quando o deploy falha', function (): void {
         ->toThrow(RuntimeException::class, 'Deploy trigger failed');
 });
 
-test('rollback ignora recursos null', function (): void {
+test('rolls back nothing when no resource was created', function (): void {
     $mocks = makeForgeMocks();
 
     $mocks['databases']->shouldReceive('create')->once()
@@ -811,7 +811,7 @@ test('rollback ignora recursos null', function (): void {
         ->toThrow(RuntimeException::class, 'Database creation failed');
 });
 
-test('lança exceção de destruição parcial quando falha ao deletar recurso', function (string $failingResource, string $message): void {
+test('throws a partial destruction error when a resource cannot be deleted', function (string $failingResource, string $message): void {
     $mocks = makeForgeMocks();
 
     foreach (['sites', 'databaseUsers', 'databases'] as $resource) {
@@ -830,7 +830,7 @@ test('lança exceção de destruição parcial quando falha ao deletar recurso',
     ['databases', 'Partial destruction: Database: Forge is down'],
 ]);
 
-test('retorna array vazio quando env_variables não é array', function (): void {
+test('adds no variables when env_variables is not an array', function (): void {
     config(['forge-test-branches.env_variables' => 'not-an-array']);
 
     $mocks = makeForgeMocks();
@@ -841,7 +841,7 @@ test('retorna array vazio quando env_variables não é array', function (): void
     expect($recorder->environment)->not->toContain('not-an-array');
 });
 
-test('processa placeholder {env:VAR} com valor null retornando vazio', function (): void {
+test('replaces the {env:VAR} placeholder of a missing variable with nothing', function (): void {
     putenv('NONEXISTENT_VAR');
 
     config([
@@ -858,7 +858,7 @@ test('processa placeholder {env:VAR} com valor null retornando vazio', function 
     expect($recorder->environment)->toEndWith("\nCUSTOM_VAR=");
 });
 
-test('envia script de deploy com a branch do ambiente', function (): void {
+test('sends the deploy script of the environment branch', function (): void {
     $mocks = makeForgeMocks();
     $recorder = expectEnvironmentCreation($mocks, 'review_feat_script', 'feat-script.review.example.com');
 

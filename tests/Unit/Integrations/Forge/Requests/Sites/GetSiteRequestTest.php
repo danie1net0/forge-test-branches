@@ -7,19 +7,19 @@ use Ddr\ForgeTestBranches\Integrations\Forge\ForgeConnector;
 use Ddr\ForgeTestBranches\Integrations\Forge\Requests\Sites\GetSiteRequest;
 use Saloon\Http\Faking\{MockClient, MockResponse};
 
-test('resolve endpoint corretamente', function (): void {
+test('resolves the endpoint', function (): void {
     $request = new GetSiteRequest(123, 456);
 
     expect($request->resolveEndpoint())->toBe('/sites/456');
 });
 
-test('usa método GET', function (): void {
+test('uses the GET method', function (): void {
     $request = new GetSiteRequest(123, 456);
 
     expect($request->getMethod()->value)->toBe('GET');
 });
 
-test('retorna SiteData do response', function (): void {
+test('returns the SiteData of the response', function (): void {
     $mockClient = new MockClient([
         GetSiteRequest::class => MockResponse::make(forgeDocument(forgeResource('sites', 456, forgeSiteAttributes('test.example.com')))),
     ]);
@@ -44,7 +44,7 @@ test('retorna SiteData do response', function (): void {
         ->phpVersion->toBe('php84');
 });
 
-test('aceita site sem repositório', function (): void {
+test('accepts a site without a repository', function (): void {
     $mockClient = new MockClient([
         GetSiteRequest::class => MockResponse::make(forgeDocument(forgeResource('sites', 456, forgeSiteAttributes('test.example.com', [
             'repository' => null,

@@ -7,25 +7,25 @@ use Ddr\ForgeTestBranches\Integrations\Forge\ForgeConnector;
 use Ddr\ForgeTestBranches\Integrations\Forge\Requests\Databases\ListDatabasesRequest;
 use Saloon\Http\Faking\{MockClient, MockResponse};
 
-test('resolve endpoint corretamente', function (): void {
+test('resolves the endpoint', function (): void {
     $request = new ListDatabasesRequest(123);
 
     expect($request->resolveEndpoint())->toBe('/servers/123/database/schemas');
 });
 
-test('usa método GET', function (): void {
+test('uses the GET method', function (): void {
     $request = new ListDatabasesRequest(123);
 
     expect($request->getMethod()->value)->toBe('GET');
 });
 
-test('filtra pelo nome', function (): void {
+test('filters by name', function (): void {
     $request = new ListDatabasesRequest(123)->filterByName('db_one');
 
     expect($request->query()->get('filter[name]'))->toBe('db_one');
 });
 
-test('lista databases e retorna array de DTOs', function (): void {
+test('lists the databases as DTOs', function (): void {
     $mockClient = new MockClient([
         ListDatabasesRequest::class => MockResponse::make(forgeCollection([
             forgeResource('databases', 1, ['name' => 'db_one', 'status' => 'installed', 'created_at' => '2025-07-29T09:00:00Z']),
@@ -50,7 +50,7 @@ test('lista databases e retorna array de DTOs', function (): void {
         ->name->toBe('db_two');
 });
 
-test('retorna array vazio quando não há databases', function (): void {
+test('returns an empty array when there are no databases', function (): void {
     $mockClient = new MockClient([
         ListDatabasesRequest::class => MockResponse::make(forgeCollection([])),
     ]);

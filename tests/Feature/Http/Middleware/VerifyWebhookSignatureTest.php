@@ -20,7 +20,7 @@ beforeEach(function (): void {
     $this->app->instance(Logger::class, $this->logger);
 });
 
-test('rejeita requisição quando secret não está configurado', function (?string $secret): void {
+test('rejects the request when no secret is configured', function (?string $secret): void {
     config(['forge-test-branches.webhook.secret' => $secret]);
 
     $this->postJson('/forge-test-branches/webhook', [], ['X-Gitlab-Event' => 'Push Hook'])

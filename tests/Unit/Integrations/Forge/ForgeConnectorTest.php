@@ -36,7 +36,7 @@ test('authenticates with bearer token', function (): void {
     expect($mockClient->getLastPendingRequest()->headers()->get('Authorization'))->toBe('Bearer test-token');
 });
 
-test('percorre todas as páginas usando o cursor', function (): void {
+test('goes through every page with the cursor', function (): void {
     $mockClient = new MockClient([
         MockResponse::make(forgeCollection([forgeResource('sites', 1, forgeSiteAttributes('site1.example.com'))], nextCursor: 'cursor-2')),
         MockResponse::make(forgeCollection([forgeResource('sites', 2, forgeSiteAttributes('site2.example.com'))])),
@@ -55,7 +55,7 @@ test('percorre todas as páginas usando o cursor', function (): void {
     expect($mockClient->getLastPendingRequest()->query()->get('page[cursor]'))->toBe('cursor-2');
 });
 
-test('a primeira página não envia cursor', function (): void {
+test('sends no cursor for the first page', function (): void {
     $mockClient = new MockClient([
         MockResponse::make(forgeCollection([forgeResource('sites', 1, forgeSiteAttributes('site1.example.com'))])),
     ]);
@@ -68,7 +68,7 @@ test('a primeira página não envia cursor', function (): void {
     expect($mockClient->getLastPendingRequest()->query()->get('page[cursor]'))->toBeNull();
 });
 
-test('mantém o filtro de nome entre as páginas', function (): void {
+test('keeps the name filter between the pages', function (): void {
     $mockClient = new MockClient([
         MockResponse::make(forgeCollection([forgeResource('sites', 1, forgeSiteAttributes('feat-login.example.com'))], nextCursor: 'cursor-2')),
         MockResponse::make(forgeCollection([forgeResource('sites', 2, forgeSiteAttributes('feat-login.example.com'))])),
@@ -85,7 +85,7 @@ test('mantém o filtro de nome entre as páginas', function (): void {
         ->and($requests[1]->getPendingRequest()->query()->get('filter[name]'))->toBe('feat-login.example.com');
 });
 
-test('encontra o item na segunda página', function (): void {
+test('finds the item in the second page', function (): void {
     $mockClient = new MockClient([
         MockResponse::make(forgeCollection([forgeResource('sites', 1, forgeSiteAttributes('other.example.com'))], nextCursor: 'cursor-2')),
         MockResponse::make(forgeCollection([forgeResource('sites', 2, forgeSiteAttributes('target.example.com'))])),
@@ -100,7 +100,7 @@ test('encontra o item na segunda página', function (): void {
     $mockClient->assertSentCount(2);
 });
 
-test('para de paginar quando o cursor volta a se repetir', function (): void {
+test('stops paginating when a cursor repeats', function (): void {
     $mockClient = new MockClient([
         MockResponse::make(forgeCollection([forgeResource('sites', 1, forgeSiteAttributes('site1.example.com'))], nextCursor: 'cursor-1')),
         MockResponse::make(forgeCollection([forgeResource('sites', 2, forgeSiteAttributes('site2.example.com'))], nextCursor: 'cursor-1')),
@@ -115,7 +115,7 @@ test('para de paginar quando o cursor volta a se repetir', function (): void {
     $mockClient->assertSentCount(2);
 });
 
-test('para de paginar ao atingir o limite de páginas mesmo sem repetir cursor', function (): void {
+test('stops paginating at the page limit even if no cursor repeats', function (): void {
     $responses = [];
 
     for ($page = 1; $page <= 100; $page++) {
@@ -136,7 +136,7 @@ test('para de paginar ao atingir o limite de páginas mesmo sem repetir cursor',
     $mockClient->assertSentCount(100);
 });
 
-test('tenta novamente quando a API responde 429', function (): void {
+test('retries when the API answers with 429', function (): void {
     $mockClient = new MockClient([
         MockResponse::make(['message' => 'Too Many Attempts.'], 429),
         MockResponse::make(forgeCollection([])),
@@ -151,7 +151,7 @@ test('tenta novamente quando a API responde 429', function (): void {
     $mockClient->assertSentCount(2);
 });
 
-test('tenta novamente quando a API responde 503', function (): void {
+test('retries when the API answers with 503', function (): void {
     $mockClient = new MockClient([
         MockResponse::make(['message' => 'Service Unavailable'], 503),
         MockResponse::make(forgeCollection([])),
@@ -166,7 +166,7 @@ test('tenta novamente quando a API responde 503', function (): void {
     $mockClient->assertSentCount(2);
 });
 
-test('não tenta novamente em erros de cliente como 422', function (): void {
+test('does not retry client errors such as 422', function (): void {
     $mockClient = new MockClient([
         MockResponse::make(['message' => 'Unprocessable'], 422),
     ]);
@@ -181,7 +181,7 @@ test('não tenta novamente em erros de cliente como 422', function (): void {
     $mockClient->assertSentCount(1);
 });
 
-test('não tenta novamente um POST em falha de servidor, para não criar recurso duplicado', function (): void {
+test('does not retry a POST after a server failure, to avoid a duplicated resource', function (): void {
     $mockClient = new MockClient([
         MockResponse::make(['message' => 'Service Unavailable'], 503),
     ]);
@@ -198,7 +198,7 @@ test('não tenta novamente um POST em falha de servidor, para não criar recurso
     $mockClient->assertSentCount(1);
 });
 
-test('tenta novamente um POST quando a API responde 429, que é rejeitado antes de processar', function (): void {
+test('retries a POST when the API answers with 429, which is rejected before any processing', function (): void {
     $mockClient = new MockClient([
         MockResponse::make(['message' => 'Too Many Attempts.'], 429),
         MockResponse::make(forgeDocument(forgeResource('databases', 1, forgeDatabaseAttributes('test_db'))), 202),
@@ -213,7 +213,7 @@ test('tenta novamente um POST quando a API responde 429, que é rejeitado antes 
     $mockClient->assertSentCount(2);
 });
 
-test('desiste após esgotar as tentativas em falhas persistentes de servidor', function (): void {
+test('gives up after the last attempt when the server keeps failing', function (): void {
     $mockClient = new MockClient([
         MockResponse::make(['message' => 'Service Unavailable'], 503),
         MockResponse::make(['message' => 'Service Unavailable'], 503),

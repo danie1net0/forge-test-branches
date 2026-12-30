@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Ddr\ForgeTestBranches\Data\CreateSiteData;
 
-test('cria instância com parâmetros obrigatórios', function (): void {
+test('creates an instance with the required parameters', function (): void {
     $data = new CreateSiteData(
         name: 'test.example.com',
         type: 'php',
@@ -21,7 +21,7 @@ test('cria instância com parâmetros obrigatórios', function (): void {
         ->zeroDowntimeDeployments->toBeFalse();
 });
 
-test('cria instância com todos os parâmetros', function (): void {
+test('creates an instance with every parameter', function (): void {
     $data = new CreateSiteData(
         name: 'test.example.com',
         type: 'laravel',
@@ -55,7 +55,7 @@ test('cria instância com todos os parâmetros', function (): void {
         ->nginxTemplateId->toBe(1);
 });
 
-test('filtra valores null no toArray mas mantém os campos exigidos pela API', function (): void {
+test('leaves null values out of the array but keeps the fields that the API requires', function (): void {
     $data = new CreateSiteData(
         name: 'test.example.com',
         type: 'php',
@@ -73,7 +73,7 @@ test('filtra valores null no toArray mas mantém os campos exigidos pela API', f
     ]);
 });
 
-test('serializa campos com nomes da API v2', function (): void {
+test('serializes the fields with the names of the API v2', function (): void {
     $data = new CreateSiteData(
         name: 'test.example.com',
         type: 'laravel',

@@ -7,25 +7,25 @@ use Ddr\ForgeTestBranches\Integrations\Forge\ForgeConnector;
 use Ddr\ForgeTestBranches\Integrations\Forge\Requests\Databases\CreateDatabaseRequest;
 use Saloon\Http\Faking\{MockClient, MockResponse};
 
-test('resolve endpoint corretamente', function (): void {
+test('resolves the endpoint', function (): void {
     $request = new CreateDatabaseRequest(123, new CreateDatabaseData(name: 'test_db'));
 
     expect($request->resolveEndpoint())->toBe('/servers/123/database/schemas');
 });
 
-test('usa método POST', function (): void {
+test('uses the POST method', function (): void {
     $request = new CreateDatabaseRequest(123, new CreateDatabaseData(name: 'test_db'));
 
     expect($request->getMethod()->value)->toBe('POST');
 });
 
-test('envia nome do database no corpo', function (): void {
+test('sends the database name in the body', function (): void {
     $request = new CreateDatabaseRequest(123, new CreateDatabaseData(name: 'test_db'));
 
     expect($request->body()->all())->toBe(['name' => 'test_db']);
 });
 
-test('cria database e retorna DTO correto', function (): void {
+test('creates the database and returns its DTO', function (): void {
     $mockClient = new MockClient([
         CreateDatabaseRequest::class => MockResponse::make(forgeDocument(forgeResource('databases', 1, [
             'name' => 'test_db',

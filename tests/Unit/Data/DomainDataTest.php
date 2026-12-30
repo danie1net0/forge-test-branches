@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Ddr\ForgeTestBranches\Data\DomainData;
 
-test('cria instância a partir dos atributos da API', function (): void {
+test('creates an instance from the API attributes', function (): void {
     $data = DomainData::from([
         'id' => 10,
         'server_id' => 123,
@@ -25,14 +25,14 @@ test('cria instância a partir dos atributos da API', function (): void {
         ->status->toBe('enabled');
 });
 
-test('indica se o domínio está habilitado', function (string $status, bool $expected): void {
+test('tells whether the domain is enabled', function (string $status, bool $expected): void {
     $data = new DomainData(id: 10, serverId: 123, siteId: 456, name: 'feat.review.example.com', type: 'primary', status: $status);
 
     expect($data->isEnabled())->toBe($expected);
 })->with([
-    'habilitado' => ['enabled', true],
-    'pendente' => ['pending', false],
-    'conectando' => ['connecting', false],
-    'removendo' => ['removing', false],
+    'enabled' => ['enabled', true],
+    'pending' => ['pending', false],
+    'connecting' => ['connecting', false],
+    'removing' => ['removing', false],
     'unknown status' => ['some-future-status', false],
 ]);

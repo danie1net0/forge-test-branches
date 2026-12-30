@@ -29,7 +29,7 @@ test('creates instance with all parameters', function (): void {
         ->createdAt->toBe('2025-07-29T09:00:00Z');
 });
 
-test('considera pronto apenas certificado instalado e ativo', function (string $status, ?bool $active, bool $expected): void {
+test('considers ready only an installed and active certificate', function (string $status, ?bool $active, bool $expected): void {
     $data = new CertificateData(
         id: 123,
         serverId: 456,
@@ -43,14 +43,14 @@ test('considera pronto apenas certificado instalado e ativo', function (string $
 
     expect($data->isReady())->toBe($expected);
 })->with([
-    'instalado e ativo' => ['installed', true, true],
-    'instalado mas inativo' => ['installed', false, false],
-    'instalado sem active definido' => ['installed', null, false],
-    'ainda instalando' => ['installing', true, false],
-    'falhou' => ['failed', false, false],
+    'installed and active' => ['installed', true, true],
+    'installed but inactive' => ['installed', false, false],
+    'installed without the active field' => ['installed', null, false],
+    'still installing' => ['installing', true, false],
+    'failed' => ['failed', false, false],
 ]);
 
-test('detecta status de falha do certificado', function (string $status, bool $expected): void {
+test('detects the failure statuses of the certificate', function (string $status, bool $expected): void {
     $data = new CertificateData(
         id: 123,
         serverId: 456,
@@ -64,14 +64,14 @@ test('detecta status de falha do certificado', function (string $status, bool $e
 
     expect($data->hasFailed())->toBe($expected);
 })->with([
-    'falhou' => ['failed', true],
-    'falha desconhecida' => ['failed-unknown', true],
-    'falha do runner' => ['failed-runner', true],
-    'instalando' => ['installing', false],
-    'instalado' => ['installed', false],
+    'failed' => ['failed', true],
+    'unknown failure' => ['failed-unknown', true],
+    'runner failure' => ['failed-runner', true],
+    'installing' => ['installing', false],
+    'installed' => ['installed', false],
 ]);
 
-test('não considera falha um status desconhecido', function (): void {
+test('does not take an unknown status for a failure', function (): void {
     $data = new CertificateData(
         id: 123,
         serverId: 456,

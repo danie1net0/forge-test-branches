@@ -7,19 +7,19 @@ use Ddr\ForgeTestBranches\Integrations\Forge\ForgeConnector;
 use Ddr\ForgeTestBranches\Integrations\Forge\Requests\Domains\GetDomainRequest;
 use Saloon\Http\Faking\{MockClient, MockResponse};
 
-test('resolve endpoint corretamente', function (): void {
+test('resolves the endpoint', function (): void {
     $request = new GetDomainRequest(123, 456, 10);
 
     expect($request->resolveEndpoint())->toBe('/servers/123/sites/456/domains/10');
 });
 
-test('usa método GET', function (): void {
+test('uses the GET method', function (): void {
     $request = new GetDomainRequest(123, 456, 10);
 
     expect($request->getMethod()->value)->toBe('GET');
 });
 
-test('retorna DomainData do response', function (): void {
+test('returns the DomainData of the response', function (): void {
     $mockClient = new MockClient([
         GetDomainRequest::class => MockResponse::make(forgeDocument(forgeResource('domainRecords', 10, forgeDomainAttributes('feat-login.review.example.com')))),
     ]);

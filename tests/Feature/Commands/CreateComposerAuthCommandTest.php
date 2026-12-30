@@ -16,7 +16,7 @@ afterEach(function (): void {
     File::deleteDirectory($this->projectPath);
 });
 
-test('cria auth.json com configuração simples', function (): void {
+test('creates auth.json from a simple configuration', function (): void {
     config([
         'forge-test-branches.composer_auth' => [
             'gitlab-token' => [
@@ -40,7 +40,7 @@ test('cria auth.json com configuração simples', function (): void {
         ->and($content['gitlab-token']['gitlab.com'])->toBe('test-token-123');
 });
 
-test('processa placeholders {env:VAR} corretamente', function (): void {
+test('replaces the {env:VAR} placeholders', function (): void {
     putenv('TEST_GITLAB_TOKEN=my-secret-token');
 
     config([
@@ -62,7 +62,7 @@ test('processa placeholders {env:VAR} corretamente', function (): void {
     putenv('TEST_GITLAB_TOKEN');
 });
 
-test('suporta múltiplos providers', function (): void {
+test('supports several providers', function (): void {
     config([
         'forge-test-branches.composer_auth' => [
             'gitlab-token' => [
@@ -87,7 +87,7 @@ test('suporta múltiplos providers', function (): void {
         ->and($content['github-oauth']['github.com'])->toBe('github-token-456');
 });
 
-test('não cria arquivo quando configuração está vazia', function (): void {
+test('creates no file when the configuration is empty', function (): void {
     config(['forge-test-branches.composer_auth' => []]);
 
     $this->artisan(CreateComposerAuthCommand::class)
@@ -97,7 +97,7 @@ test('não cria arquivo quando configuração está vazia', function (): void {
     expect(file_exists(base_path('auth.json')))->toBeFalse();
 });
 
-test('remove auth.json com opção --cleanup', function (): void {
+test('removes auth.json with the --cleanup option', function (): void {
     $authPath = base_path('auth.json');
     file_put_contents($authPath, '{"test": "value"}');
 
@@ -110,14 +110,14 @@ test('remove auth.json com opção --cleanup', function (): void {
     expect(file_exists($authPath))->toBeFalse();
 });
 
-test('cleanup não falha quando auth.json não existe', function (): void {
+test('does not fail the cleanup when auth.json does not exist', function (): void {
     expect(file_exists(base_path('auth.json')))->toBeFalse();
 
     $this->artisan(CreateComposerAuthCommand::class, ['--cleanup' => true])
         ->assertExitCode(0);
 });
 
-test('gera JSON válido e formatado', function (): void {
+test('writes valid and formatted JSON', function (): void {
     config([
         'forge-test-branches.composer_auth' => [
             'gitlab-token' => [
@@ -138,7 +138,7 @@ test('gera JSON válido e formatado', function (): void {
         ->toContain('gitlab-token');
 });
 
-test('processa valores não-string sem erro no processPlaceholders', function (): void {
+test('accepts values that are not strings when replacing placeholders', function (): void {
     config([
         'forge-test-branches.composer_auth' => [
             'http-basic' => [
@@ -164,7 +164,7 @@ test('processa valores não-string sem erro no processPlaceholders', function ()
         ->and($content['config']['timeout'])->toBe(300);
 });
 
-test('exibe erro quando json_encode falha', function (): void {
+test('displays an error when the JSON cannot be encoded', function (): void {
     config([
         'forge-test-branches.composer_auth' => [
             'invalid' => NAN,
@@ -176,7 +176,7 @@ test('exibe erro quando json_encode falha', function (): void {
         ->assertExitCode(1);
 });
 
-test('exibe erro quando file_put_contents falha', function (): void {
+test('displays an error when the file cannot be written', function (): void {
     $authPath = base_path('auth.json');
 
     mkdir($authPath);
@@ -199,7 +199,7 @@ test('exibe erro quando file_put_contents falha', function (): void {
     }
 });
 
-test('exibe erro quando unlink falha no cleanup', function (): void {
+test('displays an error when the cleanup cannot remove the file', function (): void {
     $authPath = base_path('auth.json');
 
     mkdir($authPath);

@@ -22,7 +22,7 @@ test('creates instance with all parameters', function (): void {
         ->createdAt->toBe('2024-01-01 00:00:00');
 });
 
-test('indica se a database está instalada', function (string $status, bool $expected): void {
+test('tells whether the database is installed', function (string $status, bool $expected): void {
     $data = new DatabaseData(
         id: 789,
         serverId: 123,
@@ -38,7 +38,7 @@ test('indica se a database está instalada', function (string $status, bool $exp
     ['removing', false],
 ]);
 
-test('não considera instalado um status desconhecido', function (): void {
+test('does not take an unknown status for installed', function (): void {
     $data = new DatabaseData(id: 789, serverId: 123, name: 'review_db', status: 'some-future-status', createdAt: '2025-07-29T09:00:00Z');
 
     expect($data->isInstalled())->toBeFalse();

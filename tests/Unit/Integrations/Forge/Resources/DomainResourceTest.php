@@ -20,7 +20,7 @@ function makeDomainResource(MockClient $mockClient): DomainResource
     return new DomainResource($connector);
 }
 
-test('lista domínios do site', function (): void {
+test('lists the domains of the site', function (): void {
     $mockClient = new MockClient([
         ListDomainsRequest::class => MockResponse::make(forgeCollection([
             forgeResource('domainRecords', 10, forgeDomainAttributes('feat.review.example.com')),
@@ -40,7 +40,7 @@ test('lista domínios do site', function (): void {
         ->and($mockClient->getLastPendingRequest()->getUrl())->toBe('https://forge.laravel.com/api/orgs/test-org/servers/123/sites/456/domains');
 });
 
-test('encontra domínio pelo nome', function (): void {
+test('finds a domain by name', function (): void {
     $mockClient = new MockClient([
         ListDomainsRequest::class => MockResponse::make(forgeCollection([
             forgeResource('domainRecords', 11, forgeDomainAttributes('feat.on-forge.com', ['type' => 'alias'])),
@@ -53,7 +53,7 @@ test('encontra domínio pelo nome', function (): void {
         ->id->toBe(10);
 });
 
-test('retorna null quando domínio não é encontrado', function (): void {
+test('returns null when no domain has the name', function (): void {
     $mockClient = new MockClient([
         ListDomainsRequest::class => MockResponse::make(forgeCollection([])),
     ]);
@@ -61,7 +61,7 @@ test('retorna null quando domínio não é encontrado', function (): void {
     expect(makeDomainResource($mockClient)->findByName(123, 456, 'feat.review.example.com'))->toBeNull();
 });
 
-test('obtém um domínio por id', function (): void {
+test('gets a domain by id', function (): void {
     $mockClient = new MockClient([
         GetDomainRequest::class => MockResponse::make(forgeDocument(forgeResource('domainRecords', 10, forgeDomainAttributes('feat.review.example.com')))),
     ]);
@@ -75,7 +75,7 @@ test('obtém um domínio por id', function (): void {
         ->and($mockClient->getLastPendingRequest()->getUrl())->toBe('https://forge.laravel.com/api/orgs/test-org/servers/123/sites/456/domains/10');
 });
 
-test('aguarda o domínio ficar habilitado, buscando por id a cada tentativa', function (): void {
+test('waits for the domain to be enabled, getting it by id at each attempt', function (): void {
     Sleep::fake();
 
     $mockClient = new MockClient([
@@ -93,7 +93,7 @@ test('aguarda o domínio ficar habilitado, buscando por id a cada tentativa', fu
     $mockClient->assertSent(fn (Request $request): bool => $request->resolveEndpoint() === '/servers/123/sites/456/domains/10');
 });
 
-test('lança exceção quando o domínio nunca fica habilitado', function (): void {
+test('throws when the domain is never enabled', function (): void {
     Sleep::fake();
 
     $mockClient = new MockClient([
@@ -105,7 +105,7 @@ test('lança exceção quando o domínio nunca fica habilitado', function (): vo
     expect($action)->toThrow(ResourceTimeoutException::class, 'Timeout waiting for domain activation (domain 10) after 2 attempts');
 });
 
-test('propaga o erro da API quando o domínio some durante a espera', function (): void {
+test('lets the API error through when the domain disappears during the wait', function (): void {
     Sleep::fake();
 
     $mockClient = new MockClient([
@@ -117,7 +117,7 @@ test('propaga o erro da API quando o domínio some durante a espera', function (
     expect($action)->toThrow(NotFoundException::class);
 });
 
-test('solicita certificado lets encrypt para o domínio com verificação http-01 por padrão', function (): void {
+test("requests a Let's Encrypt certificate for the domain with http-01 verification by default", function (): void {
     $mockClient = new MockClient([
         ObtainLetsEncryptCertificateRequest::class => MockResponse::make(forgeDocument(forgeResource('certificates', 5, forgeCertificateAttributes([
             'status' => 'installing',
@@ -141,7 +141,7 @@ test('solicita certificado lets encrypt para o domínio com verificação http-0
         ->body()->all()->toBe(['type' => 'letsencrypt', 'enable' => false, 'letsencrypt' => ['verification_method' => 'http-01', 'key_type' => 'ecdsa']]);
 });
 
-test('obtém detalhes do certificado', function (): void {
+test('gets the certificate', function (): void {
     $mockClient = new MockClient([
         GetCertificateRequest::class => MockResponse::make(forgeDocument(forgeResource('certificates', 5, forgeCertificateAttributes()))),
     ]);
@@ -155,7 +155,7 @@ test('obtém detalhes do certificado', function (): void {
         ->and($mockClient->getLastPendingRequest()->getUrl())->toBe('https://forge.laravel.com/api/orgs/test-org/servers/123/sites/456/domains/10/certificates/5');
 });
 
-test('aguarda ativação do certificado', function (): void {
+test('waits for the certificate activation', function (): void {
     Sleep::fake();
 
     $mockClient = new MockClient([
@@ -170,7 +170,7 @@ test('aguarda ativação do certificado', function (): void {
         ->status->toBe('installed');
 });
 
-test('lança exceção quando ativação do certificado expira depois de várias tentativas', function (): void {
+test('throws when the certificate is not active after several attempts', function (): void {
     Sleep::fake();
 
     $mockClient = new MockClient([
@@ -185,7 +185,7 @@ test('lança exceção quando ativação do certificado expira depois de várias
     $mockClient->assertSentCount(3);
 });
 
-test('lança exceção imediatamente quando o certificado falha', function (string $status): void {
+test('throws as soon as the certificate fails', function (string $status): void {
     Sleep::fake();
 
     $mockClient = new MockClient([
@@ -198,7 +198,7 @@ test('lança exceção imediatamente quando o certificado falha', function (stri
     $mockClient->assertSentCount(1);
     Sleep::assertNeverSlept();
 })->with([
-    'falhou' => ['failed'],
-    'falha desconhecida' => ['failed-unknown'],
-    'falha do runner' => ['failed-runner'],
+    'failed' => ['failed'],
+    'unknown failure' => ['failed-unknown'],
+    'runner failure' => ['failed-runner'],
 ]);
