@@ -16,8 +16,7 @@ class Logger
     public function __construct()
     {
         $this->enabled = (bool) config('forge-test-branches.logging.enabled', true);
-        $channelName = (string) config('forge-test-branches.logging.channel', 'forge-test-branches');
-        $this->channel = Log::channel($channelName);
+        $this->channel = Log::channel(config('forge-test-branches.logging.channel', 'forge-test-branches'));
     }
 
     /** @param array<string, mixed> $context */

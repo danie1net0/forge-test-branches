@@ -37,4 +37,5 @@ test('indica se o usuário do banco está instalado', function (string $status, 
     'instalando' => ['installing', false],
     'atualizando' => ['updating', false],
     'removendo' => ['removing', false],
+    'unknown status' => ['some-future-status', false],
 ]);

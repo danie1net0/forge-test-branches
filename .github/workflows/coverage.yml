@@ -1,0 +1,37 @@
+name: coverage
+
+on:
+  push:
+    paths:
+      - "**.php"
+      - ".github/workflows/coverage.yml"
+      - "phpunit.xml.dist"
+      - "composer.json"
+      - "composer.lock"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  coverage:
+    name: Coverage and mutation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          coverage: pcov
+
+      - name: Install composer dependencies
+        uses: ramsey/composer-install@v3
+
+      - name: Check line and branch coverage
+        run: composer test:coverage
+
+      - name: Check mutations
+        run: composer test:mutation

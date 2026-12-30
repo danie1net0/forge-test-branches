@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use Illuminate\Testing\TestResponse;
+use Ddr\ForgeTestBranches\Logger;
 use Ddr\ForgeTestBranches\Services\EnvironmentBuilder;
+use Ddr\ForgeTestBranches\Tests\Support\RecordingLogger;
 
 beforeEach(function (): void {
     config([
@@ -11,6 +13,9 @@ beforeEach(function (): void {
         'forge-test-branches.organization' => 'test-org',
     ]);
     config(['forge-test-branches.webhook.secret' => 'test-secret']);
+
+    $this->logger = new RecordingLogger();
+    $this->app->instance(Logger::class, $this->logger);
 });
 
 /** @param array<string, mixed> $payload */
@@ -39,6 +44,11 @@ test('ignora eventos que não são push hook', function (): void {
     postGitLabWebhook($this, [], 'Merge Request Hook')
         ->assertOk()
         ->assertJson(['message' => 'Event ignored']);
+
+    expect($this->logger->records)->toBe([
+        ['info', 'Webhook received', ['event' => 'Merge Request Hook', 'ref' => null, 'after' => null]],
+        ['debug', 'Webhook ignored: not a push/delete event', ['event' => 'Merge Request Hook']],
+    ]);
 });
 
 test('ignora quando não é deleção de branch', function (): void {
@@ -48,6 +58,11 @@ test('ignora quando não é deleção de branch', function (): void {
     ])
         ->assertOk()
         ->assertJson(['message' => 'Not a branch deletion']);
+
+    expect($this->logger->records)->toBe([
+        ['info', 'Webhook received', ['event' => 'Push Hook', 'ref' => 'refs/heads/feat/test', 'after' => 'abc123']],
+        ['debug', 'Webhook ignored: not a branch deletion', ['ref' => 'refs/heads/feat/test', 'after' => 'abc123']],
+    ]);
 });
 
 test('retorna ambiente não encontrado quando branch não existe', function (): void {
@@ -65,6 +80,12 @@ test('retorna ambiente não encontrado quando branch não existe', function (): 
     ])
         ->assertOk()
         ->assertJson(['message' => 'Environment not found']);
+
+    expect($this->logger->records)->toBe([
+        ['info', 'Webhook received', ['event' => 'Push Hook', 'ref' => 'refs/heads/feat/nonexistent', 'after' => '0000000000000000000000000000000000000000']],
+        ['info', 'Branch deletion detected', ['branch' => 'feat/nonexistent', 'provider' => 'gitlab']],
+        ['warning', 'Webhook: environment not found', ['branch' => 'feat/nonexistent']],
+    ]);
 });
 
 test('retorna erro genérico sem tentar destruir quando a busca do ambiente falha', function (): void {
@@ -84,6 +105,12 @@ test('retorna erro genérico sem tentar destruir quando a busca do ambiente falh
         ->assertStatus(500)
         ->assertJson(['message' => 'Error finding environment'])
         ->assertJsonMissing(['error']);
+
+    expect($this->logger->records)->toBe([
+        ['info', 'Webhook received', ['event' => 'Push Hook', 'ref' => 'refs/heads/feat/lookup-error', 'after' => '0000000000000000000000000000000000000000']],
+        ['info', 'Branch deletion detected', ['branch' => 'feat/lookup-error', 'provider' => 'gitlab']],
+        ['error', 'Webhook: error finding environment', ['branch' => 'feat/lookup-error', 'error' => 'Timeout waiting for site installation']],
+    ]);
 });
 
 test('retorna 500 sem consultar o ambiente quando o pacote está mal configurado', function (): void {
@@ -95,6 +122,12 @@ test('retorna 500 sem consultar o ambiente quando o pacote está mal configurado
     ])
         ->assertStatus(500)
         ->assertJson(['message' => 'Package misconfigured']);
+
+    expect($this->logger->records)->toBe([
+        ['info', 'Webhook received', ['event' => 'Push Hook', 'ref' => 'refs/heads/feat/whatever', 'after' => '0000000000000000000000000000000000000000']],
+        ['info', 'Branch deletion detected', ['branch' => 'feat/whatever', 'provider' => 'gitlab']],
+        ['error', 'Webhook: package misconfigured', ['error' => 'FORGE_API_TOKEN or FORGE_ORGANIZATION missing']],
+    ]);
 });
 
 test('não retorna mal configurado para eventos que já foram ignorados antes de checar a config', function (): void {
@@ -148,6 +181,12 @@ test('retorna erro genérico quando destruição falha', function (): void {
         ->assertStatus(500)
         ->assertJson(['message' => 'Error destroying environment'])
         ->assertJsonMissing(['error']);
+
+    expect($this->logger->records)->toBe([
+        ['info', 'Webhook received', ['event' => 'Push Hook', 'ref' => 'refs/heads/feat/error', 'after' => '0000000000000000000000000000000000000000']],
+        ['info', 'Branch deletion detected', ['branch' => 'feat/error', 'provider' => 'gitlab']],
+        ['error', 'Webhook: error destroying environment', ['branch' => 'feat/error', 'error' => 'API Error']],
+    ]);
 });
 
 test('ignora eventos GitHub que não são delete', function (): void {
@@ -202,4 +241,23 @@ test('destrói ambiente via webhook do GitHub', function (): void {
     ])
         ->assertOk()
         ->assertJson(['message' => 'Environment destroyed successfully']);
+
+    expect($this->logger->records)->toBe([
+        ['info', 'Webhook received', ['event' => 'delete', 'ref' => 'feat/github-destroy', 'after' => null]],
+        ['info', 'Branch deletion detected', ['branch' => 'feat/github-destroy', 'provider' => 'github']],
+        ['info', 'Webhook: environment destroyed', ['branch' => 'feat/github-destroy', 'domain' => 'feat-github-destroy.review.example.com']],
+    ]);
+});
+
+test('ignores a request without an event header', function (): void {
+    $this->postJson('/forge-test-branches/webhook', [], ['X-Gitlab-Token' => 'test-secret'])
+        ->assertOk()
+        ->assertJson(['message' => 'Event ignored']);
+
+    expect($this->logger->records[0])->toBe(['info', 'Webhook received', ['event' => 'unknown', 'ref' => null, 'after' => null]]);
+});
+
+test('does not take a payload without the deletion fields for a branch deletion', function (): void {
+    postGitLabWebhook($this)->assertOk()->assertJson(['message' => 'Not a branch deletion']);
+    postGitHubWebhook($this)->assertOk()->assertJson(['message' => 'Not a branch deletion']);
 });

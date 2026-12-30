@@ -83,6 +83,7 @@ test('isConfigured reflete a presença de token e organização no config', func
     'token ausente' => [null, 'org', false],
     'organização ausente' => ['token', null, false],
     'token vazio' => ['', 'org', false],
+    'empty organization' => ['token', '', false],
     'ambos ausentes' => [null, null, false],
 ]);
 

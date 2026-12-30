@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use Ddr\ForgeTestBranches\Services\DeploymentScriptBuilder;
 
-test('gera script de deploy padrão com branch', function (): void {
+test('gera script de deploy padrão com branch', function (?string $customScript): void {
     config([
-        'forge-test-branches.deploy.script' => null,
+        'forge-test-branches.deploy.script' => $customScript,
         'forge-test-branches.deploy.seed' => false,
     ]);
 
@@ -18,8 +18,12 @@ test('gera script de deploy padrão com branch', function (): void {
         ->toContain('git reset --hard origin/feat/hu-123')
         ->toContain('git clean -fd')
         ->toContain('$FORGE_COMPOSER install')
+        ->toMatch('/artisan migrate --force\R +\$FORGE_PHP artisan config:cache/')
         ->not->toContain('db:seed');
-});
+})->with([
+    'no custom script' => [null],
+    'empty custom script' => [''],
+]);
 
 test('usa script customizado quando configurado', function (): void {
     config(['forge-test-branches.deploy.script' => 'git pull origin {branch} && composer install']);
@@ -30,18 +34,21 @@ test('usa script customizado quando configurado', function (): void {
     expect($script)->toBe('git pull origin feat/hu-123 && composer install');
 });
 
-test('inclui comando seed quando seed está habilitado', function (): void {
+test('inclui comando seed quando seed está habilitado', function (?string $seedClass): void {
     config([
         'forge-test-branches.deploy.script' => null,
         'forge-test-branches.deploy.seed' => true,
-        'forge-test-branches.deploy.seed_class' => null,
+        'forge-test-branches.deploy.seed_class' => $seedClass,
     ]);
 
     $builder = new DeploymentScriptBuilder();
     $script = $builder->build('feat/hu-123');
 
     expect($script)->toContain('artisan db:seed --force');
-});
+})->with([
+    'no seed class' => [null],
+    'empty seed class' => [''],
+]);
 
 test('inclui comando seed com classe específica quando configurado', function (): void {
     config([

@@ -5,11 +5,10 @@ as versões do PHP e do Laravel declaradas no `composer.json`.
 
 ## Checagem
 
-- `composer check` precisa passar antes de todo push. Ele roda o lint, a análise estática, o Rector e os testes.
-- Código novo ou alterado sai com 100% das linhas e dos branches cobertos, medidos com o Sonda
-  (`composer test:coverage`), e sem mutante sobrevivente (`composer test:mutation`, que exige PCOV ou Xdebug).
-- Os dois comandos medem o pacote inteiro e ainda falham por causa de código antigo. Eles entram no `composer check` e
-  no CI quando o pacote chegar a 100%.
+- `composer check` precisa passar antes de todo push. Ele roda o lint, a análise estática, o Rector, os testes, a
+  cobertura e a mutação. A mutação exige PCOV ou Xdebug.
+- O pacote inteiro tem 100% das linhas e dos branches cobertos, medidos com o Sonda (`composer test:coverage`), e nenhum
+  mutante sobrevivente (`composer test:mutation`). O CI falha abaixo disso, no workflow `coverage`.
 - Não passar `--processes` ao `composer test:mutation`: a opção chega ao processo de cada mutante, que falha e conta
   como mutante morto.
 

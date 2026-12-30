@@ -11,10 +11,9 @@ class RemoteBranchResolver
     /** @return array<string>|null */
     public function resolve(): ?array
     {
-        $provider = (string) config('forge-test-branches.git.provider');
-        $repository = (string) config('forge-test-branches.git.repository');
+        $repository = config('forge-test-branches.git.repository');
 
-        $host = match ($provider) {
+        $host = match (config('forge-test-branches.git.provider')) {
             'github' => 'github.com',
             'gitlab' => 'gitlab.com',
             'bitbucket' => 'bitbucket.org',
@@ -46,11 +45,7 @@ class RemoteBranchResolver
     {
         $branches = [];
 
-        foreach (explode("\n", mb_trim($output)) as $line) {
-            if ($line === '') {
-                continue;
-            }
-
+        foreach (explode("\n", $output) as $line) {
             $parts = explode("\t", $line);
 
             if (count($parts) !== 2) {

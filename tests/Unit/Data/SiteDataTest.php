@@ -79,6 +79,7 @@ test('indica se o site e o repositório terminaram de instalar', function (strin
     'repositório instalando' => ['installed', 'installing', false],
     'sem repositório ainda' => ['installed', null, false],
     'repositório sendo removido' => ['installed', 'removing', false],
+    'unknown repository status' => ['installed', 'some-future-status', false],
     'falhou mesmo com repositório instalado' => ['failed', 'installed', false],
 ]);
 
@@ -116,4 +117,5 @@ test('indica se o site está sendo removido', function (string $status, bool $ex
     'sendo desinstalado' => ['uninstalling', true],
     'instalado' => ['installed', false],
     'falhou' => ['failed', false],
+    'unknown status' => ['some-future-status', false],
 ]);

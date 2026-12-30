@@ -42,11 +42,9 @@ trait WaitsForResources
                 throw ResourceFailedException::withReason($resourceLabel, $this->describeResource($resource, $describe));
             }
 
-            if ($attempt === $maxAttempts) {
-                break;
+            if ($attempt < $maxAttempts) {
+                Sleep::sleep($sleepSeconds);
             }
-
-            Sleep::sleep($sleepSeconds);
         }
 
         throw ResourceTimeoutException::afterAttempts($resourceLabel, $maxAttempts, $this->describeResource($lastResource, $describe));

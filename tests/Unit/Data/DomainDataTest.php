@@ -34,4 +34,5 @@ test('indica se o domínio está habilitado', function (string $status, bool $ex
     'pendente' => ['pending', false],
     'conectando' => ['connecting', false],
     'removendo' => ['removing', false],
+    'unknown status' => ['some-future-status', false],
 ]);

@@ -69,7 +69,9 @@
       "@lint",
       "@analyse",
       "@refactor:dry",
-      "@test"
+      "@test",
+      "@test:coverage",
+      "@test:mutation"
     ],
     "format": [
       "@prettier:fix",

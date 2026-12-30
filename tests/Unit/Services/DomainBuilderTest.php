@@ -71,3 +71,9 @@ test('extractSlugFromDomain é o inverso de build', function (): void {
 
     expect($builder->extractSlugFromDomain($builder->build($slug)))->toBe($slug);
 });
+
+test('finds no slug when the base domain is not configured', function (): void {
+    config(['forge-test-branches.domain.base' => null]);
+
+    expect(new DomainBuilder()->extractSlugFromDomain('feat-login.review.example.com'))->toBeNull();
+});

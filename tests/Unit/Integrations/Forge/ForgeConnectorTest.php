@@ -2,7 +2,8 @@
 
 declare(strict_types=1);
 
-use Saloon\Http\Response;
+use Saloon\Http\{PendingRequest, Request, Response};
+use Saloon\Exceptions\Request\{FatalRequestException, RequestException};
 use Saloon\Exceptions\Request\Statuses\{ServiceUnavailableException, UnprocessableEntityException};
 use Ddr\ForgeTestBranches\Data\CreateDatabaseData;
 use Ddr\ForgeTestBranches\Integrations\Forge\ForgeConnector;
@@ -228,3 +229,58 @@ test('desiste após esgotar as tentativas em falhas persistentes de servidor', f
 
     $mockClient->assertSentCount(3);
 });
+
+test('retries three times, waiting longer after each failure', function (): void {
+    expect(new ForgeConnector('test-token', 'acme'))
+        ->tries->toBe(3)
+        ->retryInterval->toBe(1_000)
+        ->useExponentialBackoff->toBeTrue();
+});
+
+test('stops paginating when the cursor is empty', function (): void {
+    $mockClient = new MockClient([
+        MockResponse::make(forgeCollection([forgeResource('sites', 1, forgeSiteAttributes('site1.example.com'))], nextCursor: '')),
+    ]);
+
+    $connector = new ForgeConnector('test-token', 'acme');
+    $connector->withMockClient($mockClient);
+
+    expect($connector->sendPaginated(new ListSitesRequest(123)))->toHaveCount(1);
+});
+
+test('retries a request other than POST from status 500 on', function (int $status, int $attempts): void {
+    $mockClient = new MockClient([ListSitesRequest::class => MockResponse::make([], $status)]);
+
+    $connector = new ForgeConnector('test-token', 'acme');
+    $connector->retryInterval = 1;
+    $connector->withMockClient($mockClient);
+
+    expect(fn (): Response => $connector->send(new ListSitesRequest(123)))->toThrow(RequestException::class);
+
+    $mockClient->assertSentCount($attempts);
+})->with([
+    'last client error' => [499, 1],
+    'first server error' => [500, 3],
+]);
+
+test('retries a network failure, except in a POST', function (Request $request, int $attempts): void {
+    $sent = 0;
+
+    $mockClient = new MockClient([
+        '*' => function (PendingRequest $pendingRequest) use (&$sent): MockResponse {
+            $sent++;
+
+            return MockResponse::make()->throw(new FatalRequestException(new Exception('Connection reset'), $pendingRequest));
+        },
+    ]);
+
+    $connector = new ForgeConnector('test-token', 'acme');
+    $connector->retryInterval = 1;
+    $connector->withMockClient($mockClient);
+
+    expect(fn (): Response => $connector->send($request))->toThrow(FatalRequestException::class)
+        ->and($sent)->toBe($attempts);
+})->with([
+    'GET' => [fn (): Request => new ListSitesRequest(123), 3],
+    'POST' => [fn (): Request => new CreateDatabaseRequest(123, new CreateDatabaseData(name: 'test_db')), 1],
+]);

@@ -30,15 +30,13 @@ class WebhookController extends Controller
             return response()->json(['message' => 'Event ignored']);
         }
 
-        $payload = $request->all();
-
-        if (! $this->isBranchDeleted($request, $payload)) {
-            $logger->debug('Webhook ignored: not a branch deletion', ['ref' => $payload['ref'] ?? '', 'after' => $payload['after'] ?? '']);
+        if (! $this->isBranchDeleted($request)) {
+            $logger->debug('Webhook ignored: not a branch deletion', ['ref' => $request->input('ref'), 'after' => $request->input('after')]);
 
             return response()->json(['message' => 'Not a branch deletion']);
         }
 
-        $branch = $this->extractBranch($payload);
+        $branch = $this->extractBranch($request);
         $provider = $this->isGitHubRequest($request) ? 'github' : 'gitlab';
         $logger->info('Branch deletion detected', ['branch' => $branch, 'provider' => $provider]);
 
@@ -90,21 +88,17 @@ class WebhookController extends Controller
         return $request->hasHeader('X-GitHub-Event');
     }
 
-    /** @param array<string, mixed> $payload */
-    private function isBranchDeleted(Request $request, array $payload): bool
+    private function isBranchDeleted(Request $request): bool
     {
         if ($this->isGitHubRequest($request)) {
-            return ($payload['ref_type'] ?? '') === 'branch';
+            return $request->input('ref_type') === 'branch';
         }
 
-        return ($payload['after'] ?? '') === '0000000000000000000000000000000000000000';
+        return $request->input('after') === '0000000000000000000000000000000000000000';
     }
 
-    /** @param array<string, mixed> $payload */
-    private function extractBranch(array $payload): string
+    private function extractBranch(Request $request): string
     {
-        $ref = $payload['ref'] ?? '';
-
-        return str_replace('refs/heads/', '', $ref);
+        return $request->string('ref')->replace('refs/heads/', '')->toString();
     }
 }

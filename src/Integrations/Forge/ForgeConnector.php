@@ -53,11 +53,11 @@ class ForgeConnector extends Connector
             $items = [...$items, ...$request->createDtoFromResponse($response)];
             $cursor = $response->json('meta.next_cursor');
 
-            if (! is_string($cursor) || $cursor === '' || isset($seenCursors[$cursor])) {
+            if (! is_string($cursor) || $cursor === '' || in_array($cursor, $seenCursors, true)) {
                 return $items;
             }
 
-            $seenCursors[$cursor] = true;
+            $seenCursors[] = $cursor;
         }
 
         return $items;

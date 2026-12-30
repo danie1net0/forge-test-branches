@@ -8,10 +8,11 @@ class BranchSanitizer
 {
     public function sanitize(string $branch): string
     {
-        $sanitized = (string) preg_replace('/[^a-zA-Z0-9-]/', '-', $branch);
-        $sanitized = (string) preg_replace('/-+/', '-', $sanitized);
-        $sanitized = mb_trim($sanitized, '-');
-
-        return mb_strtolower(mb_substr($sanitized, 0, 63));
+        return str($branch)
+            ->replaceMatches('/[^a-zA-Z0-9]+/', '-')
+            ->trim('-')
+            ->substr(0, 63)
+            ->lower()
+            ->toString();
     }
 }

@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use Ddr\ForgeTestBranches\Logger;
 use Ddr\ForgeTestBranches\Services\EnvironmentBuilder;
+use Ddr\ForgeTestBranches\Tests\Support\RecordingLogger;
 
 beforeEach(function (): void {
     config([
@@ -13,14 +15,22 @@ beforeEach(function (): void {
     $builder = Mockery::mock(EnvironmentBuilder::class);
     $builder->shouldReceive('find')->andReturnNull();
     $this->app->instance(EnvironmentBuilder::class, $builder);
+
+    $this->logger = new RecordingLogger();
+    $this->app->instance(Logger::class, $this->logger);
 });
 
-test('rejeita requisição quando secret não está configurado', function (): void {
-    config(['forge-test-branches.webhook.secret' => null]);
+test('rejeita requisição quando secret não está configurado', function (?string $secret): void {
+    config(['forge-test-branches.webhook.secret' => $secret]);
 
     $this->postJson('/forge-test-branches/webhook', [], ['X-Gitlab-Event' => 'Push Hook'])
         ->assertForbidden();
-});
+
+    expect($this->logger->records)->toBe([['error', 'Webhook rejected: no secret configured. Set FORGE_WEBHOOK_SECRET.', []]]);
+})->with([
+    'missing' => [null],
+    'empty' => [''],
+]);
 
 test('allows request when token matches secret', function (): void {
     config(['forge-test-branches.webhook.secret' => 'my-secret-token']);
@@ -40,6 +50,8 @@ test('rejects request when token does not match secret', function (): void {
         'X-Gitlab-Token' => 'wrong-token',
     ])
         ->assertUnauthorized();
+
+    expect($this->logger->records)->toBe([['warning', 'Webhook rejected: invalid GitLab token', []]]);
 });
 
 test('rejects request when token is missing and secret is configured', function (): void {
@@ -75,13 +87,21 @@ test('rejects github request when signature is invalid', function (): void {
         'CONTENT_TYPE' => 'application/json',
     ], $payload)
         ->assertUnauthorized();
+
+    expect($this->logger->records)->toBe([['warning', 'Webhook rejected: invalid GitHub signature', []]]);
 });
 
-test('rejects github request when signature is missing', function (): void {
+test('rejects github request when signature is missing', function (array $signatureHeader): void {
     config(['forge-test-branches.webhook.secret' => 'my-secret-token']);
 
     $this->postJson('/forge-test-branches/webhook', ['ref' => 'feat/test'], [
         'X-GitHub-Event' => 'delete',
+        ...$signatureHeader,
     ])
         ->assertUnauthorized();
-});
+
+    expect($this->logger->records)->toBe([['warning', 'Webhook rejected: missing GitHub signature', []]]);
+})->with([
+    'no header' => [[]],
+    'empty header' => [['X-Hub-Signature-256' => '']],
+]);
