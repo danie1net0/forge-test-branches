@@ -78,6 +78,18 @@ test('finds no slug when the base domain is not configured', function (): void {
     expect(new DomainBuilder()->extractSlugFromDomain('feat-login.review.example.com'))->toBeNull();
 });
 
+test('finds no slug when the pattern has no place for the branch', function (?string $pattern): void {
+    config([
+        'forge-test-branches.domain.pattern' => $pattern,
+        'forge-test-branches.domain.base' => 'example.com',
+    ]);
+
+    expect(new DomainBuilder()->extractSlugFromDomain('example.com'))->toBeNull();
+})->with([
+    'only the base domain' => ['{base}'],
+    'no pattern' => [null],
+]);
+
 test('is shared by the container', function (): void {
     expect(resolve(DomainBuilder::class))->toBe(resolve(DomainBuilder::class));
 });
