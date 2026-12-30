@@ -32,6 +32,9 @@ class UpdateDeploymentScriptRequest extends Request implements HasBody
      */
     protected function defaultBody(): array
     {
-        return ['content' => $this->content];
+        $body = [];
+        $body['content'] = $this->content;
+
+        return $body;
     }
 }

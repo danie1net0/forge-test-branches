@@ -232,7 +232,11 @@ class EnvironmentBuilder
             )
         );
 
-        return [$user, $password];
+        $credentials = [];
+        $credentials[] = $user;
+        $credentials[] = $password;
+
+        return $credentials;
     }
 
     protected function createSite(int $serverId, string $domain, string $branch): SiteData

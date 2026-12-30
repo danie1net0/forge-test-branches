@@ -139,15 +139,16 @@ class InstallCommand extends Command
             $this->components->info("Generated secret: {$webhookSecret}");
         }
 
-        return [
-            'FORGE_API_TOKEN' => $token,
-            'FORGE_ORGANIZATION' => $organization,
-            'FORGE_SERVER_ID' => $serverId,
-            'FORGE_REVIEW_DOMAIN' => $domain,
-            'FORGE_GIT_PROVIDER' => $provider,
-            'FORGE_GIT_REPOSITORY' => $repository,
-            'FORGE_WEBHOOK_SECRET' => $webhookSecret,
-        ];
+        $variables = [];
+        $variables['FORGE_API_TOKEN'] = $token;
+        $variables['FORGE_ORGANIZATION'] = $organization;
+        $variables['FORGE_SERVER_ID'] = $serverId;
+        $variables['FORGE_REVIEW_DOMAIN'] = $domain;
+        $variables['FORGE_GIT_PROVIDER'] = $provider;
+        $variables['FORGE_GIT_REPOSITORY'] = $repository;
+        $variables['FORGE_WEBHOOK_SECRET'] = $webhookSecret;
+
+        return $variables;
     }
 
     protected function configureGitlabCi(): void
