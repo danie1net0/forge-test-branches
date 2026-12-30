@@ -639,6 +639,7 @@ New config keys: `FORGE_ZERO_DOWNTIME_DEPLOYMENTS` (default `false` — Forge en
 ```bash
 composer test
 composer test:coverage
+composer test:mutation
 composer analyse
 ```
 

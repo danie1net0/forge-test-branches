@@ -634,6 +634,7 @@ Nuevas claves de configuración: `FORGE_ZERO_DOWNTIME_DEPLOYMENTS` (por defecto 
 ```bash
 composer test
 composer test:coverage
+composer test:mutation
 composer analyse
 ```
 

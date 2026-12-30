@@ -636,6 +636,7 @@ Novas chaves de config: `FORGE_ZERO_DOWNTIME_DEPLOYMENTS` (padrão `false` — o
 ```bash
 composer test
 composer test:coverage
+composer test:mutation
 composer analyse
 ```
 

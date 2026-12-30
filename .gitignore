@@ -39,5 +39,4 @@ testbench.yaml
 .claude/.use-filament
 .claude/.use-livewire
 
-coverage**
 --cache-result/
