@@ -122,7 +122,7 @@ test('exibe erro quando atualização do script falha', function (): void {
 
 test('displays the configuration error when the package is not configured', function (): void {
     expect(Artisan::call('forge-test-branches:update-script', ['--branch' => 'feat/login']))->toBe(1)
-        ->and(Artisan::output())->toBe("Configuration error: Forge API token not configured. Set FORGE_API_TOKEN in your .env file.\n");
+        ->and(commandOutput())->toBe("Configuration error: Forge API token not configured. Set FORGE_API_TOKEN in your .env file.\n");
 });
 
 test('displays the configuration error when only the Forge client cannot be resolved', function (): void {

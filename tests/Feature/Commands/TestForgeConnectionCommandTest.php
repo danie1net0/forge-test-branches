@@ -80,7 +80,7 @@ test('testa conexão com sucesso', function (): void {
     config(['forge-test-branches.server_id' => '12345']);
 
     expect(Artisan::call('forge-test-branches:test-connection'))->toBe(0)
-        ->and(Artisan::output())->toBe(implode("\n", [
+        ->and(commandOutput())->toBe(implode("\n", [
             'Testing Forge API connection...',
             '',
             'Organization: test-org',
@@ -106,7 +106,7 @@ test('exibe erro de configuração antes de tentar conectar quando a organizaç�
     config(['forge-test-branches.organization' => null]);
 
     expect(Artisan::call('forge-test-branches:test-connection'))->toBe(1)
-        ->and(Artisan::output())->toBe("Testing Forge API connection...\n\nConfiguration error: Forge organization not configured. Set FORGE_ORGANIZATION in your .env file.\n");
+        ->and(commandOutput())->toBe("Testing Forge API connection...\n\nConfiguration error: Forge organization not configured. Set FORGE_ORGANIZATION in your .env file.\n");
 });
 
 test('suggests the possible causes of each HTTP failure', function (int $status, array $causes): void {
@@ -114,7 +114,7 @@ test('suggests the possible causes of each HTTP failure', function (int $status,
 
     expect(Artisan::call('forge-test-branches:test-connection'))->toBe(1);
 
-    $output = Artisan::output();
+    $output = commandOutput();
 
     expect($output)->toContain("1. Testing server access...\nConnection failed!\n\nError: ")
         ->toEndWith(implode("\n", ['', '', ...$causes, '']));
@@ -150,7 +150,7 @@ test('suggests no cause for an HTTP failure it does not know', function (): void
     bindForgeClientWithMockedResponse(422);
 
     expect(Artisan::call('forge-test-branches:test-connection'))->toBe(1)
-        ->and(Artisan::output())->toContain('Connection failed!')
+        ->and(commandOutput())->toContain('Connection failed!')
         ->not->toContain('Possible causes:');
 });
 
@@ -166,5 +166,5 @@ test('exibe erro genérico quando conexão falha sem código HTTP', function ():
     app()->instance(ForgeClient::class, $forgeClient);
 
     expect(Artisan::call('forge-test-branches:test-connection'))->toBe(1)
-        ->and(Artisan::output())->toEndWith("Connection failed!\n\nError: Connection timeout\n\n");
+        ->and(commandOutput())->toEndWith("Connection failed!\n\nError: Connection timeout\n\n");
 });

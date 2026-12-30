@@ -197,7 +197,7 @@ test('accepts every default when it is not interactive', function (?string $conf
     config(['forge-test-branches.domain.base' => $configuredDomain]);
 
     expect(Artisan::call('forge-test-branches:install', ['--no-interaction' => true]))->toBe(0)
-        ->and(Artisan::output())->toContain('.env file not found.')
+        ->and(commandOutput())->toContain('.env file not found.')
         ->toEndWith(implode("\n", [
             '   INFO  .gitlab-ci.yml file created.  ',
             '',

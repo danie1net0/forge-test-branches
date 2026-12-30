@@ -268,7 +268,7 @@ test('stops with a message when there are no environments', function (): void {
 
     Artisan::call('forge-test-branches:list');
 
-    expect(Artisan::output())->toBe("Fetching review environments...\nNo review environments found.\n");
+    expect(commandOutput())->toBe("Fetching review environments...\nNo review environments found.\n");
     Process::assertNothingRan();
 });
 
@@ -281,27 +281,28 @@ test('stops with a message when there are no orphans', function (): void {
 
     Artisan::call('forge-test-branches:list', ['--orphans' => true]);
 
-    expect(Artisan::output())->toBe("Fetching review environments...\nNo orphaned environments found.\n");
+    expect(commandOutput())->toBe("Fetching review environments...\nNo orphaned environments found.\n");
 });
 
-test('keeps destroying the other orphans when one is not found, and reports each one', function (): void {
+test('destroys only the orphans, going on when one of them is not found', function (): void {
     $environment = makeEnvironmentData('feat/second', 200);
 
     $builder = Mockery::mock(EnvironmentBuilder::class);
     $builder->shouldReceive('listAll')->once()->andReturn([
         makeListEnvData('feat/first', 'feat-first', 100),
         makeListEnvData('feat/second', 'feat-second', 200),
+        makeListEnvData('feat/active', 'feat-active', 300),
     ]);
     $builder->shouldReceive('find')->once()->with('feat/first')->andReturnNull();
     $builder->shouldReceive('find')->once()->with('feat/second')->andReturn($environment);
     $builder->shouldReceive('destroy')->once()->with($environment);
     $this->app->instance(EnvironmentBuilder::class, $builder);
 
-    Process::fake(['*' => new FakeProcessResult(output: "abc123\trefs/heads/main\n")]);
+    Process::fake(['*' => new FakeProcessResult(output: "abc123\trefs/heads/feat/active\n")]);
 
     Artisan::call('forge-test-branches:list', ['--destroy-orphans' => true, '--force' => true]);
 
-    expect(Artisan::output())->toEndWith(implode("\n", [
+    expect(commandOutput())->toEndWith(implode("\n", [
         'Destroying environment: feat/first (feat-first.review.example.com)',
         '  Environment not found: feat/first',
         'Destroying environment: feat/second (feat-second.review.example.com)',
