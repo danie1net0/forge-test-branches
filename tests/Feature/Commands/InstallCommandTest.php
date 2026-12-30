@@ -2,245 +2,262 @@
 
 declare(strict_types=1);
 
-use Illuminate\Support\Facades\File;
-use Laravel\Prompts\Prompt;
+use Illuminate\Support\Facades\{Artisan, File};
+use Illuminate\Testing\PendingCommand;
+
+const REVIEW_STAGE = "stages:\n  - review\n";
+
+const ENVIRONMENT_ANSWERS = [
+    'FORGE_API_TOKEN (Forge API Token)' => 'test-token',
+    'FORGE_ORGANIZATION (Organization slug on Forge)' => 'test-org',
+    'FORGE_SERVER_ID (Server ID on Forge)' => '123',
+    'FORGE_REVIEW_DOMAIN (Base domain for review apps)' => 'review.test.com',
+    'FORGE_GIT_PROVIDER (Git Provider)' => 'github',
+    'FORGE_GIT_REPOSITORY (Repository in user/repo format)' => 'user/repo',
+    'FORGE_WEBHOOK_SECRET (Secret to validate webhooks - optional)' => 'secret123',
+];
 
 beforeEach(function (): void {
-    config([
-        'forge-test-branches.forge_api_token' => 'fake-token',
-        'forge-test-branches.organization' => 'test-org',
-    ]);
-    Prompt::fallbackWhen(true);
+    $this->projectPath = sys_get_temp_dir() . '/' . uniqid('forge-test-branches-', true);
+
+    File::makeDirectory($this->projectPath);
+    $this->app->setBasePath($this->projectPath);
 });
 
-test('pula configuração de env quando usuário recusa', function (): void {
-    $this->artisan('forge-test-branches:install')
+afterEach(function (): void {
+    File::deleteDirectory($this->projectPath);
+});
+
+/** @param array<string, string> $answers */
+function installAnsweringVariables(object $testCase, array $answers = []): PendingCommand
+{
+    $command = $testCase->artisan('forge-test-branches:install')
+        ->expectsConfirmation('Would you like to configure environment variables now?', 'yes');
+
+    foreach ([...ENVIRONMENT_ANSWERS, ...$answers] as $question => $answer) {
+        $command->expectsQuestion($question, $answer);
+    }
+
+    return $command;
+}
+
+function installGitlabCi(object $testCase): PendingCommand
+{
+    return $testCase->artisan('forge-test-branches:install')
         ->expectsConfirmation('Would you like to configure environment variables now?', 'no')
+        ->expectsConfirmation('Would you like to add GitLab CI/CD configuration?', 'yes');
+}
+
+function gitlabCiStub(string $domain = 'review.test.com'): string
+{
+    return str_replace('review.example.com', $domain, File::get(__DIR__ . '/../../../stubs/.gitlab-ci.review.yml'));
+}
+
+function gitlabCiJobs(): string
+{
+    return 'review_app:' . str(gitlabCiStub())->after("\nreview_app:");
+}
+
+test('publishes the config and tells the next step', function (): void {
+    $this->artisan('forge-test-branches:install')
+        ->expectsOutputToContain('Installing Forge Test Branches...')
+        ->expectsOutputToContain('Publishing [forge-test-branches-config] assets.')
+        ->expectsConfirmation('Would you like to configure environment variables now?', 'no')
+        ->expectsConfirmation('Would you like to add GitLab CI/CD configuration?', 'no')
+        ->expectsOutputToContain('Installation completed!')
+        ->expectsOutputToContain('Configure the GitLab webhook as described in the README')
+        ->assertExitCode(0)
+        ->run();
+
+    expect(File::exists(base_path('.gitlab-ci.yml')))->toBeFalse();
+});
+
+test('displays an error when there is no .env file', function (): void {
+    $this->artisan('forge-test-branches:install')
+        ->expectsConfirmation('Would you like to configure environment variables now?', 'yes')
+        ->expectsOutputToContain('.env file not found.')
         ->expectsConfirmation('Would you like to add GitLab CI/CD configuration?', 'no')
         ->assertExitCode(0);
 });
 
-test('exibe erro quando arquivo env não existe', function (): void {
-    $envPath = base_path('.env');
-    $envBackup = null;
+test('adds the variables to the end of the .env file', function (): void {
+    File::put(base_path('.env'), "APP_NAME=Test\n");
 
-    if (file_exists($envPath)) {
-        $envBackup = file_get_contents($envPath);
-        File::delete($envPath);
-    }
+    installAnsweringVariables($this)
+        ->expectsOutputToContain('Variables added to .env.')
+        ->expectsConfirmation('Would you like to add GitLab CI/CD configuration?', 'no')
+        ->assertExitCode(0)
+        ->run();
 
-    try {
-        $this->artisan('forge-test-branches:install')
-            ->expectsConfirmation('Would you like to configure environment variables now?', 'yes')
-            ->expectsConfirmation('Would you like to add GitLab CI/CD configuration?', 'no')
-            ->assertExitCode(0);
-    } finally {
-        if ($envBackup !== null) {
-            file_put_contents($envPath, $envBackup);
+    expect(File::get(base_path('.env')))->toBe(implode("\n", [
+        'APP_NAME=Test',
+        '',
+        '# Forge Test Branches',
+        'FORGE_API_TOKEN=test-token',
+        'FORGE_ORGANIZATION=test-org',
+        'FORGE_SERVER_ID=123',
+        'FORGE_REVIEW_DOMAIN=review.test.com',
+        'FORGE_GIT_PROVIDER=github',
+        'FORGE_GIT_REPOSITORY=user/repo',
+        'FORGE_WEBHOOK_SECRET=secret123',
+        '',
+    ]));
+});
+
+test('skips the variables that are already in the .env file', function (): void {
+    $environment = "FORGE_API_TOKEN=a\nFORGE_ORGANIZATION=b\nFORGE_SERVER_ID=1\nFORGE_REVIEW_DOMAIN=c\nFORGE_GIT_PROVIDER=gitlab\n";
+    File::put(base_path('.env'), $environment);
+
+    installAnsweringVariables($this)
+        ->expectsOutputToContain('Already set in .env, skipping: FORGE_API_TOKEN, FORGE_ORGANIZATION, FORGE_SERVER_ID, FORGE_REVIEW_DOMAIN, FORGE_GIT_PROVIDER')
+        ->expectsConfirmation('Would you like to add GitLab CI/CD configuration?', 'no')
+        ->assertExitCode(0)
+        ->run();
+
+    expect(File::get(base_path('.env')))
+        ->toBe("{$environment}\n# Forge Test Branches\nFORGE_GIT_REPOSITORY=user/repo\nFORGE_WEBHOOK_SECRET=secret123\n");
+});
+
+test('leaves the .env file untouched when it already has every variable', function (): void {
+    $environment = "FORGE_API_TOKEN=a\nFORGE_ORGANIZATION=b\nFORGE_SERVER_ID=1\nFORGE_REVIEW_DOMAIN=c\nFORGE_GIT_PROVIDER=gitlab\nFORGE_GIT_REPOSITORY=d\nFORGE_WEBHOOK_SECRET=e\n";
+    File::put(base_path('.env'), $environment);
+
+    installAnsweringVariables($this)
+        ->expectsOutputToContain('All variables already exist in .env.')
+        ->expectsConfirmation('Would you like to add GitLab CI/CD configuration?', 'no')
+        ->assertExitCode(0)
+        ->run();
+
+    expect(File::get(base_path('.env')))->toBe($environment);
+});
+
+test('generates the webhook secret when none is given', function (string $answer): void {
+    File::put(base_path('.env'), '');
+
+    installAnsweringVariables($this, ['FORGE_WEBHOOK_SECRET (Secret to validate webhooks - optional)' => $answer])
+        ->expectsOutputToContain('Generated secret: ')
+        ->expectsConfirmation('Would you like to add GitLab CI/CD configuration?', 'no')
+        ->assertExitCode(0)
+        ->run();
+
+    expect(File::get(base_path('.env')))->toMatch('/\nFORGE_WEBHOOK_SECRET=[a-f0-9]{32}\n$/');
+})->with(['', '0']);
+
+test('rejects an invalid answer', function (string $question, string $answer, string $message): void {
+    File::put(base_path('.env'), '');
+
+    $command = $this->artisan('forge-test-branches:install')
+        ->expectsConfirmation('Would you like to configure environment variables now?', 'yes');
+
+    foreach (ENVIRONMENT_ANSWERS as $previousQuestion => $previousAnswer) {
+        if ($previousQuestion === $question) {
+            break;
         }
+
+        $command->expectsQuestion($previousQuestion, $previousAnswer);
     }
+
+    $command->expectsQuestion($question, $answer)
+        ->expectsOutputToContain($message)
+        ->assertExitCode(1);
+})->with([
+    'missing token' => ['FORGE_API_TOKEN (Forge API Token)', '', 'Required.'],
+    'missing organization' => ['FORGE_ORGANIZATION (Organization slug on Forge)', '', 'Required.'],
+    'missing server id' => ['FORGE_SERVER_ID (Server ID on Forge)', '', 'Required.'],
+    'server id that is not a number' => ['FORGE_SERVER_ID (Server ID on Forge)', 'abc', 'ID must be numeric.'],
+    'missing domain' => ['FORGE_REVIEW_DOMAIN (Base domain for review apps)', '', 'Required.'],
+    'missing repository' => ['FORGE_GIT_REPOSITORY (Repository in user/repo format)', '', 'Required.'],
+]);
+
+test('offers the supported git providers', function (): void {
+    File::put(base_path('.env'), '');
+
+    $this->artisan('forge-test-branches:install')
+        ->expectsConfirmation('Would you like to configure environment variables now?', 'yes')
+        ->expectsQuestion('FORGE_API_TOKEN (Forge API Token)', 'test-token')
+        ->expectsQuestion('FORGE_ORGANIZATION (Organization slug on Forge)', 'test-org')
+        ->expectsQuestion('FORGE_SERVER_ID (Server ID on Forge)', '123')
+        ->expectsQuestion('FORGE_REVIEW_DOMAIN (Base domain for review apps)', 'review.test.com')
+        ->expectsChoice('FORGE_GIT_PROVIDER (Git Provider)', 'gitlab', ['gitlab' => 'GitLab', 'github' => 'GitHub', 'bitbucket' => 'Bitbucket'])
+        ->expectsQuestion('FORGE_GIT_REPOSITORY (Repository in user/repo format)', '')
+        ->assertExitCode(1);
 });
 
-test('adiciona variáveis ao env com sucesso', function (): void {
-    $envPath = base_path('.env');
-    $envBackup = file_exists($envPath) ? file_get_contents($envPath) : null;
-    file_put_contents($envPath, "APP_NAME=Test\n");
+test('creates the .gitlab-ci.yml file from the stub', function (): void {
+    installGitlabCi($this)
+        ->expectsQuestion('Domain for review apps in CI', 'review.test.com')
+        ->expectsOutputToContain('.gitlab-ci.yml file created.')
+        ->assertExitCode(0)
+        ->run();
 
-    try {
-        $this->artisan('forge-test-branches:install')
-            ->expectsConfirmation('Would you like to configure environment variables now?', 'yes')
-            ->expectsQuestion('FORGE_API_TOKEN (Forge API Token)', 'test-token')
-            ->expectsQuestion('FORGE_ORGANIZATION (Organization slug on Forge)', 'test-org')
-            ->expectsQuestion('FORGE_SERVER_ID (Server ID on Forge)', '123')
-            ->expectsQuestion('FORGE_REVIEW_DOMAIN (Base domain for review apps)', 'review.test.com')
-            ->expectsChoice('FORGE_GIT_PROVIDER (Git Provider)', 'GitLab', ['Bitbucket', 'GitHub', 'GitLab', 'bitbucket', 'github', 'gitlab'])
-            ->expectsQuestion('FORGE_GIT_REPOSITORY (Repository in user/repo format)', 'user/repo')
-            ->expectsQuestion('FORGE_WEBHOOK_SECRET (Secret to validate webhooks - optional)', 'secret123')
-            ->expectsConfirmation('Would you like to add GitLab CI/CD configuration?', 'no')
-            ->assertExitCode(0);
-
-        $envContent = file_get_contents($envPath);
-        expect($envContent)
-            ->toContain('FORGE_API_TOKEN=test-token')
-            ->toContain('FORGE_ORGANIZATION=test-org')
-            ->toContain('FORGE_SERVER_ID=123')
-            ->toContain('FORGE_REVIEW_DOMAIN=review.test.com')
-            ->toContain('FORGE_GIT_PROVIDER=GitLab')
-            ->toContain('FORGE_GIT_REPOSITORY=user/repo')
-            ->toContain('FORGE_WEBHOOK_SECRET=secret123');
-    } finally {
-        $envBackup !== null
-            ? file_put_contents($envPath, $envBackup)
-            : File::delete($envPath);
-    }
+    expect(File::get(base_path('.gitlab-ci.yml')))->toBe(gitlabCiStub());
 });
 
-test('não adiciona variáveis quando já existem no env', function (): void {
-    $envPath = base_path('.env');
-    $envBackup = file_exists($envPath) ? file_get_contents($envPath) : null;
-    $existingEnv = "APP_NAME=Test\nFORGE_API_TOKEN=existing\nFORGE_SERVER_ID=999\nFORGE_REVIEW_DOMAIN=old.com\nFORGE_GIT_PROVIDER=github\nFORGE_GIT_REPOSITORY=old/repo\nFORGE_WEBHOOK_SECRET=oldsecret\n";
-    file_put_contents($envPath, $existingEnv);
+test('accepts every default when it is not interactive', function (?string $configuredDomain, string $domain): void {
+    config(['forge-test-branches.domain.base' => $configuredDomain]);
 
-    try {
-        $this->artisan('forge-test-branches:install')
-            ->expectsConfirmation('Would you like to configure environment variables now?', 'yes')
-            ->expectsQuestion('FORGE_API_TOKEN (Forge API Token)', 'new-token')
-            ->expectsQuestion('FORGE_ORGANIZATION (Organization slug on Forge)', 'test-org')
-            ->expectsQuestion('FORGE_SERVER_ID (Server ID on Forge)', '123')
-            ->expectsQuestion('FORGE_REVIEW_DOMAIN (Base domain for review apps)', 'new.test.com')
-            ->expectsChoice('FORGE_GIT_PROVIDER (Git Provider)', 'GitLab', ['Bitbucket', 'GitHub', 'GitLab', 'bitbucket', 'github', 'gitlab'])
-            ->expectsQuestion('FORGE_GIT_REPOSITORY (Repository in user/repo format)', 'new/repo')
-            ->expectsQuestion('FORGE_WEBHOOK_SECRET (Secret to validate webhooks - optional)', 'newsecret')
-            ->expectsConfirmation('Would you like to add GitLab CI/CD configuration?', 'no')
-            ->assertExitCode(0);
+    expect(Artisan::call('forge-test-branches:install', ['--no-interaction' => true]))->toBe(0)
+        ->and(Artisan::output())->toContain('.env file not found.')
+        ->toEndWith(implode("\n", [
+            '   INFO  .gitlab-ci.yml file created.  ',
+            '',
+            '   INFO  Installation completed!  ',
+            '',
+            '',
+            '  ⇂ Configure the GitLab webhook as described in the README  ',
+            '',
+        ]))
+        ->and(File::get(base_path('.gitlab-ci.yml')))->toBe(gitlabCiStub($domain));
+})->with([
+    'configured domain' => ['apps.test.com', 'apps.test.com'],
+    'no domain' => [null, 'review.example.com'],
+]);
 
-        $envContent = file_get_contents($envPath);
-        expect($envContent)->toContain('FORGE_API_TOKEN=existing')
-            ->toContain('FORGE_SERVER_ID=999');
-    } finally {
-        $envBackup !== null
-            ? file_put_contents($envPath, $envBackup)
-            : File::delete($envPath);
-    }
+test('requires the domain of the review apps', function (): void {
+    installGitlabCi($this)
+        ->expectsQuestion('Domain for review apps in CI', '')
+        ->expectsOutputToContain('Required.')
+        ->assertExitCode(1);
 });
 
-test('gera webhook secret automaticamente quando vazio', function (): void {
-    $envPath = base_path('.env');
-    $envBackup = file_exists($envPath) ? file_get_contents($envPath) : null;
-    file_put_contents($envPath, "APP_NAME=Test\n");
+test('adds the review jobs to an existing .gitlab-ci.yml file', function (string $existing, string $expected): void {
+    File::put(base_path('.gitlab-ci.yml'), $existing);
 
-    try {
-        $this->artisan('forge-test-branches:install')
-            ->expectsConfirmation('Would you like to configure environment variables now?', 'yes')
-            ->expectsQuestion('FORGE_API_TOKEN (Forge API Token)', 'test-token')
-            ->expectsQuestion('FORGE_ORGANIZATION (Organization slug on Forge)', 'test-org')
-            ->expectsQuestion('FORGE_SERVER_ID (Server ID on Forge)', '123')
-            ->expectsQuestion('FORGE_REVIEW_DOMAIN (Base domain for review apps)', 'review.test.com')
-            ->expectsChoice('FORGE_GIT_PROVIDER (Git Provider)', 'GitLab', ['Bitbucket', 'GitHub', 'GitLab', 'bitbucket', 'github', 'gitlab'])
-            ->expectsQuestion('FORGE_GIT_REPOSITORY (Repository in user/repo format)', 'user/repo')
-            ->expectsQuestion('FORGE_WEBHOOK_SECRET (Secret to validate webhooks - optional)', '')
-            ->expectsConfirmation('Would you like to add GitLab CI/CD configuration?', 'no')
-            ->assertExitCode(0);
+    installGitlabCi($this)
+        ->expectsQuestion('Domain for review apps in CI', 'review.test.com')
+        ->expectsOutputToContain('Review apps configuration added to .gitlab-ci.yml.')
+        ->assertExitCode(0)
+        ->run();
 
-        $envContent = file_get_contents($envPath);
-        expect($envContent)->toMatch('/FORGE_WEBHOOK_SECRET=[a-f0-9]{32}/');
-    } finally {
-        $envBackup !== null
-            ? file_put_contents($envPath, $envBackup)
-            : File::delete($envPath);
-    }
+    expect(File::get(base_path('.gitlab-ci.yml')))->toBe("{$expected}\n" . gitlabCiJobs());
+})->with([
+    'without stages' => ["test_job:\n  script: test\n", REVIEW_STAGE . "\ntest_job:\n  script: test\n"],
+    'without the review stage' => ["stages:\n  - test\n", REVIEW_STAGE . "  - test\n"],
+    'with the review stage' => [REVIEW_STAGE, REVIEW_STAGE],
+]);
+
+test('leaves the .gitlab-ci.yml file untouched when it already has the review jobs', function (): void {
+    File::put(base_path('.gitlab-ci.yml'), gitlabCiStub());
+
+    installGitlabCi($this)
+        ->expectsQuestion('Domain for review apps in CI', 'other.test.com')
+        ->expectsOutputToContain('Forge Test Branches configuration already exists in .gitlab-ci.yml.')
+        ->assertExitCode(0)
+        ->run();
+
+    expect(File::get(base_path('.gitlab-ci.yml')))->toBe(gitlabCiStub());
 });
 
-test('cria arquivo gitlab-ci quando não existe', function (): void {
-    $ciPath = base_path('.gitlab-ci.yml');
-    $ciBackup = file_exists($ciPath) ? file_get_contents($ciPath) : null;
+test('displays an error when the GitLab CI stub is missing', function (): void {
+    File::partialMock()
+        ->shouldReceive('exists')
+        ->withArgs(fn (string $path): bool => str_ends_with($path, 'stubs/.gitlab-ci.review.yml'))
+        ->andReturnFalse();
 
-    if (file_exists($ciPath)) {
-        File::delete($ciPath);
-    }
+    installGitlabCi($this)
+        ->expectsOutputToContain('GitLab CI stub file not found.')
+        ->assertExitCode(0)
+        ->run();
 
-    try {
-        $this->artisan('forge-test-branches:install')
-            ->expectsConfirmation('Would you like to configure environment variables now?', 'no')
-            ->expectsConfirmation('Would you like to add GitLab CI/CD configuration?', 'yes')
-            ->expectsQuestion('Domain for review apps in CI', 'review.test.com')
-            ->assertExitCode(0);
-
-        expect(file_exists($ciPath))->toBeTrue();
-
-        $ciContent = file_get_contents($ciPath);
-        expect($ciContent)
-            ->toContain('review.test.com')
-            ->toContain('forge-test-branches');
-    } finally {
-        match (true) {
-            $ciBackup !== null => file_put_contents($ciPath, $ciBackup),
-            file_exists($ciPath) => File::delete($ciPath),
-            default => null,
-        };
-    }
-});
-
-test('adiciona configuração ao gitlab-ci existente', function (): void {
-    $ciPath = base_path('.gitlab-ci.yml');
-    $ciBackup = file_exists($ciPath) ? file_get_contents($ciPath) : null;
-    file_put_contents($ciPath, "stages:\n  - test\n\ntest_job:\n  script: echo test\n");
-
-    try {
-        $this->artisan('forge-test-branches:install')
-            ->expectsConfirmation('Would you like to configure environment variables now?', 'no')
-            ->expectsConfirmation('Would you like to add GitLab CI/CD configuration?', 'yes')
-            ->expectsQuestion('Domain for review apps in CI', 'review.test.com')
-            ->assertExitCode(0);
-
-        $ciContent = file_get_contents($ciPath);
-        expect($ciContent)
-            ->toContain('- review')
-            ->toContain('test_job')
-            ->toContain('review.test.com');
-    } finally {
-        $ciBackup !== null
-            ? file_put_contents($ciPath, $ciBackup)
-            : File::delete($ciPath);
-    }
-});
-
-test('exibe erro quando stub de gitlab ci não existe', function (): void {
-    $stubPath = realpath(__DIR__ . '/../../../stubs/.gitlab-ci.review.yml');
-    $backupPath = $stubPath . '.bak';
-
-    rename($stubPath, $backupPath);
-
-    try {
-        $this->artisan('forge-test-branches:install')
-            ->expectsConfirmation('Would you like to configure environment variables now?', 'no')
-            ->expectsConfirmation('Would you like to add GitLab CI/CD configuration?', 'yes')
-            ->assertExitCode(0);
-    } finally {
-        rename($backupPath, $stubPath);
-    }
-});
-
-test('adiciona stages quando gitlab-ci existe sem seção stages', function (): void {
-    $ciPath = base_path('.gitlab-ci.yml');
-    $ciBackup = file_exists($ciPath) ? file_get_contents($ciPath) : null;
-    file_put_contents($ciPath, "test_job:\n  script: echo test\n");
-
-    try {
-        $this->artisan('forge-test-branches:install')
-            ->expectsConfirmation('Would you like to configure environment variables now?', 'no')
-            ->expectsConfirmation('Would you like to add GitLab CI/CD configuration?', 'yes')
-            ->expectsQuestion('Domain for review apps in CI', 'review.test.com')
-            ->assertExitCode(0);
-
-        $ciContent = file_get_contents($ciPath);
-        expect($ciContent)
-            ->toContain("stages:\n  - review")
-            ->toContain('test_job');
-    } finally {
-        $ciBackup !== null
-            ? file_put_contents($ciPath, $ciBackup)
-            : File::delete($ciPath);
-    }
-});
-
-test('avisa quando configuração gitlab já existe', function (): void {
-    $ciPath = base_path('.gitlab-ci.yml');
-    $ciBackup = file_exists($ciPath) ? file_get_contents($ciPath) : null;
-    file_put_contents($ciPath, "stages:\n  - review\n\nforge-test-branches:\n  stage: review\n");
-
-    try {
-        $this->artisan('forge-test-branches:install')
-            ->expectsConfirmation('Would you like to configure environment variables now?', 'no')
-            ->expectsConfirmation('Would you like to add GitLab CI/CD configuration?', 'yes')
-            ->expectsQuestion('Domain for review apps in CI', 'review.test.com')
-            ->assertExitCode(0);
-
-        $ciContent = file_get_contents($ciPath);
-        expect($ciContent)->toBe("stages:\n  - review\n\nforge-test-branches:\n  stage: review\n");
-    } finally {
-        $ciBackup !== null
-            ? file_put_contents($ciPath, $ciBackup)
-            : File::delete($ciPath);
-    }
+    expect(file_exists(base_path('.gitlab-ci.yml')))->toBeFalse();
 });

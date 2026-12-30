@@ -70,3 +70,11 @@ test('displays error when environment destruction fails', function (): void {
         ->expectsOutput('Error destroying environment: API Error')
         ->assertExitCode(1);
 });
+
+test('displays the configuration error when the package is not configured', function (): void {
+    config(['forge-test-branches.organization' => null]);
+
+    $this->artisan('forge-test-branches:destroy', ['--branch' => 'feat/login'])
+        ->expectsOutputToContain('Configuration error: Forge organization not configured')
+        ->assertExitCode(1);
+});

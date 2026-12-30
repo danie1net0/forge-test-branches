@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Ddr\ForgeTestBranches\Data\{SiteData};
 use Ddr\ForgeTestBranches\Integrations\Forge\ForgeClient;
 use Ddr\ForgeTestBranches\Integrations\Forge\Resources\{DatabaseResource, DatabaseUserResource, SiteResource};
+use Ddr\ForgeTestBranches\Services\EnvironmentBuilder;
+use Illuminate\Support\Facades\Artisan;
 
 beforeEach(function (): void {
     config([
@@ -79,6 +81,7 @@ test('falha quando ambiente não existe', function (): void {
 
     $this->artisan('forge-test-branches:update-script', ['--branch' => 'feat/nonexistent'])
         ->expectsOutput('Environment not found for branch: feat/nonexistent')
+        ->doesntExpectOutput('Updating deploy script for branch: feat/nonexistent')
         ->assertFailed();
 });
 
@@ -115,4 +118,17 @@ test('exibe erro quando atualização do script falha', function (): void {
     $this->artisan('forge-test-branches:update-script', ['--branch' => 'feat/error'])
         ->expectsOutput('Error updating deploy script: Forge API error')
         ->assertFailed();
+});
+
+test('displays the configuration error when the package is not configured', function (): void {
+    expect(Artisan::call('forge-test-branches:update-script', ['--branch' => 'feat/login']))->toBe(1)
+        ->and(Artisan::output())->toBe("Configuration error: Forge API token not configured. Set FORGE_API_TOKEN in your .env file.\n");
+});
+
+test('displays the configuration error when only the Forge client cannot be resolved', function (): void {
+    $this->app->instance(EnvironmentBuilder::class, Mockery::mock(EnvironmentBuilder::class));
+
+    $this->artisan('forge-test-branches:update-script', ['--branch' => 'feat/login'])
+        ->expectsOutputToContain('Configuration error: Forge API token not configured')
+        ->assertExitCode(1);
 });

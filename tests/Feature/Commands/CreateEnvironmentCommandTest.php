@@ -83,3 +83,11 @@ test('displays warning when branch does not match allowed patterns', function ()
         ->expectsOutput('Branch does not match allowed patterns: main')
         ->assertExitCode(0);
 });
+
+test('displays the configuration error when the package is not configured', function (): void {
+    config(['forge-test-branches.organization' => null]);
+
+    $this->artisan('forge-test-branches:create', ['--branch' => 'feat/login'])
+        ->expectsOutputToContain('Configuration error: Forge organization not configured')
+        ->assertExitCode(1);
+});

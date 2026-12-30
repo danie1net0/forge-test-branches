@@ -107,14 +107,8 @@ class CreateComposerAuthCommand extends Command
 
     protected function replaceEnvPlaceholders(string $value): string
     {
-        return (string) preg_replace_callback(
-            '/\{env:([A-Z_]+)\}/',
-            function (array $matches): string {
-                $envValue = env($matches[1]);
-
-                return $envValue !== null ? (string) $envValue : '';
-            },
-            $value
-        );
+        return str($value)
+            ->replaceMatches('/\{env:([A-Z_]+)\}/', fn (array $matches): string => (string) env($matches[1]))
+            ->toString();
     }
 }

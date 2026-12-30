@@ -14,6 +14,29 @@ class TestForgeConnectionCommand extends Command
 {
     use ResolvesForgeDependencies;
 
+    /** @var array<int, string> */
+    private const array TOKEN_CAUSES = [
+        'Invalid FORGE_API_TOKEN',
+        'Token was revoked or expired',
+        'Token was created for the deprecated v1 API',
+        'Token is missing required scopes',
+    ];
+
+    /** @var array<int, array<int, string>> */
+    private const array CAUSES_BY_STATUS = [
+        401 => self::TOKEN_CAUSES,
+        403 => self::TOKEN_CAUSES,
+        404 => [
+            'Invalid FORGE_ORGANIZATION or FORGE_SERVER_ID',
+            'Server does not belong to this organization',
+            'Server was deleted from Forge',
+        ],
+        429 => [
+            'Rate limit exceeded (60 requests/minute per token)',
+            'Wait a minute and try again',
+        ],
+    ];
+
     protected $signature = 'forge-test-branches:test-connection';
 
     protected $description = 'Test Forge API connection and credentials';
@@ -40,11 +63,11 @@ class TestForgeConnectionCommand extends Command
 
             return self::SUCCESS;
         } catch (RequestException $exception) {
-            $this->reportFailure($exception, $exception->getStatus());
+            $this->reportFailure($exception, self::CAUSES_BY_STATUS[$exception->getStatus()] ?? []);
 
             return self::FAILURE;
         } catch (Throwable $throwable) {
-            $this->reportFailure($throwable, null);
+            $this->reportFailure($throwable, []);
 
             return self::FAILURE;
         }
@@ -53,13 +76,13 @@ class TestForgeConnectionCommand extends Command
     protected function printConfiguration(): void
     {
         $organization = config('forge-test-branches.organization');
-        $serverId = (int) config('forge-test-branches.server_id');
-        $token = config('forge-test-branches.forge_api_token');
+        $serverId = config('forge-test-branches.server_id');
+        $token = config()->string('forge-test-branches.forge_api_token');
         $repository = config('forge-test-branches.git.repository');
 
         $this->line("Organization: <fg=yellow>{$organization}</>");
         $this->line("Server ID: <fg=yellow>{$serverId}</>");
-        $this->line('Token: <fg=yellow>' . mb_substr((string) $token, 0, 10) . '...</>');
+        $this->line('Token: <fg=yellow>' . mb_substr($token, 0, 10) . '...</>');
         $this->line("Repository: <fg=yellow>{$repository}</>");
         $this->newLine();
     }
@@ -94,36 +117,22 @@ class TestForgeConnectionCommand extends Command
         $this->newLine();
     }
 
-    protected function reportFailure(Throwable $throwable, ?int $status): void
+    /** @param array<int, string> $possibleCauses */
+    protected function reportFailure(Throwable $throwable, array $possibleCauses): void
     {
         $this->error('Connection failed!');
         $this->newLine();
         $this->line("Error: <fg=red>{$throwable->getMessage()}</>");
         $this->newLine();
 
-        if ($status === 404) {
-            $this->warn('Possible causes:');
-            $this->line('  • Invalid FORGE_ORGANIZATION or FORGE_SERVER_ID');
-            $this->line('  • Server does not belong to this organization');
-            $this->line('  • Server was deleted from Forge');
-
+        if ($possibleCauses === []) {
             return;
         }
 
-        if ($status === 401 || $status === 403) {
-            $this->warn('Possible causes:');
-            $this->line('  • Invalid FORGE_API_TOKEN');
-            $this->line('  • Token was revoked or expired');
-            $this->line('  • Token was created for the deprecated v1 API');
-            $this->line('  • Token is missing required scopes');
+        $this->warn('Possible causes:');
 
-            return;
-        }
-
-        if ($status === 429) {
-            $this->warn('Possible causes:');
-            $this->line('  • Rate limit exceeded (60 requests/minute per token)');
-            $this->line('  • Wait a minute and try again');
+        foreach ($possibleCauses as $possibleCause) {
+            $this->line("  • {$possibleCause}");
         }
     }
 }
