@@ -18,7 +18,7 @@ beforeEach(function (): void {
     ]);
 });
 
-test('atualiza script de deploy do ambiente existente', function (): void {
+test('updates the deploy script of an existing environment', function (): void {
     $siteResource = Mockery::mock(SiteResource::class);
     $databaseResource = Mockery::mock(DatabaseResource::class);
     $databaseUserResource = Mockery::mock(DatabaseUserResource::class);
@@ -57,7 +57,7 @@ test('atualiza script de deploy do ambiente existente', function (): void {
         ->assertSuccessful();
 });
 
-test('falha quando branch não é especificada', function (): void {
+test('fails without a branch', function (): void {
     config([
         'forge-test-branches.forge_api_token' => 'test-token',
         'forge-test-branches.organization' => 'test-org',
@@ -68,7 +68,7 @@ test('falha quando branch não é especificada', function (): void {
         ->assertFailed();
 });
 
-test('falha quando ambiente não existe', function (): void {
+test('fails when the environment does not exist', function (): void {
     $siteResource = Mockery::mock(SiteResource::class);
     $siteResource->shouldReceive('findByName')
         ->once()
@@ -85,7 +85,7 @@ test('falha quando ambiente não existe', function (): void {
         ->assertFailed();
 });
 
-test('exibe erro quando atualização do script falha', function (): void {
+test('displays an error when the script cannot be updated', function (): void {
     $siteResource = Mockery::mock(SiteResource::class);
     $databaseResource = Mockery::mock(DatabaseResource::class);
     $databaseUserResource = Mockery::mock(DatabaseUserResource::class);

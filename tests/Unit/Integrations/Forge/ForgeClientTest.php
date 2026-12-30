@@ -71,7 +71,7 @@ test('accepts an injected connector, bypassing token and organization resolution
     expect($mockClient->getLastPendingRequest()->headers()->get('Authorization'))->toBe('Bearer injected-token');
 });
 
-test('isConfigured reflete a presença de token e organização no config', function (?string $token, ?string $organization, bool $expected): void {
+test('is configured only with a token and an organization in the config', function (?string $token, ?string $organization, bool $expected): void {
     config([
         'forge-test-branches.forge_api_token' => $token,
         'forge-test-branches.organization' => $organization,
@@ -79,12 +79,12 @@ test('isConfigured reflete a presença de token e organização no config', func
 
     expect(ForgeClient::isConfigured())->toBe($expected);
 })->with([
-    'ambos presentes' => ['token', 'org', true],
-    'token ausente' => [null, 'org', false],
-    'organização ausente' => ['token', null, false],
-    'token vazio' => ['', 'org', false],
+    'both present' => ['token', 'org', true],
+    'missing token' => [null, 'org', false],
+    'missing organization' => ['token', null, false],
+    'empty token' => ['', 'org', false],
     'empty organization' => ['token', '', false],
-    'ambos ausentes' => [null, null, false],
+    'both missing' => [null, null, false],
 ]);
 
 test('returns SiteResource instance', function (): void {

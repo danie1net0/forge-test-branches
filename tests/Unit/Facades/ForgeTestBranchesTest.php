@@ -11,7 +11,7 @@ beforeEach(function (): void {
     ]);
 });
 
-test('retorna o accessor correto da facade', function (): void {
+test('resolves the class of the package', function (): void {
     expect(ForgeTestBranches::getFacadeRoot())
         ->toBeInstanceOf(Ddr\ForgeTestBranches\ForgeTestBranches::class);
 });

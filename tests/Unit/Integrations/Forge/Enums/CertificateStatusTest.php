@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 use Ddr\ForgeTestBranches\Integrations\Forge\Enums\CertificateStatus;
 
-test('identifica os status de falha do certificado', function (CertificateStatus $status, bool $expected): void {
+test('identifies the failure statuses of the certificate', function (CertificateStatus $status, bool $expected): void {
     expect($status->hasFailed())->toBe($expected);
 })->with([
-    'falhou' => [CertificateStatus::FAILED, true],
-    'falha desconhecida' => [CertificateStatus::FAILED_UNKNOWN, true],
-    'falha do runner' => [CertificateStatus::FAILED_RUNNER, true],
-    'instalando' => [CertificateStatus::INSTALLING, false],
-    'instalado' => [CertificateStatus::INSTALLED, false],
-    'renovando' => [CertificateStatus::RENEWING, false],
-    'removendo' => [CertificateStatus::REMOVING, false],
+    'failed' => [CertificateStatus::FAILED, true],
+    'unknown failure' => [CertificateStatus::FAILED_UNKNOWN, true],
+    'runner failure' => [CertificateStatus::FAILED_RUNNER, true],
+    'installing' => [CertificateStatus::INSTALLING, false],
+    'installed' => [CertificateStatus::INSTALLED, false],
+    'renewing' => [CertificateStatus::RENEWING, false],
+    'removing' => [CertificateStatus::REMOVING, false],
 ]);
 
-test('mapeia o valor bruto da API e ignora status desconhecido', function (): void {
+test('maps the raw API value and ignores an unknown status', function (): void {
     expect(CertificateStatus::from('installed'))->toBe(CertificateStatus::INSTALLED)
         ->and(CertificateStatus::tryFrom('some-future-status'))->toBeNull();
 });

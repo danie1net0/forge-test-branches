@@ -25,7 +25,7 @@ function makeListEnvData(string $branch, string $slug, int $siteId = 456): Envir
     );
 }
 
-test('lista todos os ambientes com status real', function (): void {
+test('lists every environment with its real status', function (): void {
     $builder = Mockery::mock(EnvironmentBuilder::class);
     $builder->shouldReceive('listAll')
         ->once()
@@ -49,7 +49,7 @@ test('lista todos os ambientes com status real', function (): void {
         ->assertExitCode(0);
 });
 
-test('mostra ambientes órfãos e ativos na listagem padrão', function (): void {
+test('shows orphaned and active environments in the default listing', function (): void {
     $builder = Mockery::mock(EnvironmentBuilder::class);
     $builder->shouldReceive('listAll')
         ->once()
@@ -73,7 +73,7 @@ test('mostra ambientes órfãos e ativos na listagem padrão', function (): void
         ->assertExitCode(0);
 });
 
-test('exibe erro quando falha ao buscar ambientes', function (): void {
+test('displays an error when the environments cannot be fetched', function (): void {
     $builder = Mockery::mock(EnvironmentBuilder::class);
     $builder->shouldReceive('listAll')
         ->once()
@@ -86,7 +86,7 @@ test('exibe erro quando falha ao buscar ambientes', function (): void {
         ->assertExitCode(1);
 });
 
-test('lista apenas ambientes órfãos com flag --orphans', function (): void {
+test('lists only the orphans with the --orphans flag', function (): void {
     $builder = Mockery::mock(EnvironmentBuilder::class);
     $builder->shouldReceive('listAll')
         ->once()
@@ -109,7 +109,7 @@ test('lista apenas ambientes órfãos com flag --orphans', function (): void {
         ->assertExitCode(0);
 });
 
-test('destrói ambientes órfãos com confirmação', function (): void {
+test('destroys the orphans after confirmation', function (): void {
     $orphanEnvironment = makeListEnvData('feat/removed', 'feat-removed', 200);
     $fullEnvironment = makeEnvironmentData('feat/removed', 200);
 
@@ -138,7 +138,7 @@ test('destrói ambientes órfãos com confirmação', function (): void {
         ->assertExitCode(0);
 });
 
-test('cancela destruição de órfãos quando não confirma', function (): void {
+test('cancels the destruction of the orphans without confirmation', function (): void {
     $builder = Mockery::mock(EnvironmentBuilder::class);
     $builder->shouldReceive('listAll')
         ->once()
@@ -156,7 +156,7 @@ test('cancela destruição de órfãos quando não confirma', function (): void 
         ->assertExitCode(0);
 });
 
-test('exibe warning e lista sem status quando remote falha', function (): void {
+test('warns and lists without status when the remote cannot be read', function (): void {
     $builder = Mockery::mock(EnvironmentBuilder::class);
     $builder->shouldReceive('listAll')
         ->once()
@@ -179,7 +179,7 @@ test('exibe warning e lista sem status quando remote falha', function (): void {
         ->assertExitCode(0);
 });
 
-test('exibe erro quando filtra órfãos sem acesso ao remote', function (): void {
+test('displays an error when filtering orphans without access to the remote', function (): void {
     $builder = Mockery::mock(EnvironmentBuilder::class);
     $builder->shouldReceive('listAll')
         ->once()
@@ -196,7 +196,7 @@ test('exibe erro quando filtra órfãos sem acesso ao remote', function (): void
         ->assertExitCode(1);
 });
 
-test('exibe erro quando destruição de órfão falha', function (): void {
+test('displays an error when an orphan cannot be destroyed', function (): void {
     $fullEnvironment = makeEnvironmentData('feat/removed', 200);
 
     $builder = Mockery::mock(EnvironmentBuilder::class);
@@ -223,7 +223,7 @@ test('exibe erro quando destruição de órfão falha', function (): void {
         ->assertExitCode(1);
 });
 
-test('destrói órfãos sem confirmação com flag --force', function (): void {
+test('destroys the orphans without confirmation with the --force flag', function (): void {
     $fullEnvironment = makeEnvironmentData('feat/removed', 200);
 
     $builder = Mockery::mock(EnvironmentBuilder::class);

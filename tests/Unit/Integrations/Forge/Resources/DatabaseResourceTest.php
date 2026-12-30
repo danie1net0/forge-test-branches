@@ -24,7 +24,7 @@ function makeDatabaseResourcePayload(int $id, string $name, string $status = 'in
     return forgeResource('databases', $id, ['name' => $name, 'status' => $status, 'created_at' => '2025-07-29T09:00:00Z']);
 }
 
-test('lista databases do servidor', function (): void {
+test('lists the databases of the server', function (): void {
     $mockClient = new MockClient([
         ListDatabasesRequest::class => MockResponse::make(forgeCollection([
             makeDatabaseResourcePayload(1, 'db_one'),
@@ -41,7 +41,7 @@ test('lista databases do servidor', function (): void {
         ->name->toBe('db_two');
 });
 
-test('obtém database por id', function (): void {
+test('gets a database by id', function (): void {
     $mockClient = new MockClient([
         GetDatabaseRequest::class => MockResponse::make(forgeDocument(makeDatabaseResourcePayload(7, 'db_one'))),
     ]);
@@ -52,7 +52,7 @@ test('obtém database por id', function (): void {
         ->and($mockClient->getLastPendingRequest()->getUrl())->toBe('https://forge.laravel.com/api/orgs/test-org/servers/123/database/schemas/7');
 });
 
-test('encontra database pelo nome', function (): void {
+test('finds a database by name', function (): void {
     $mockClient = new MockClient([
         ListDatabasesRequest::class => MockResponse::make(forgeCollection([
             makeDatabaseResourcePayload(1, 'db_two_old'),
@@ -68,7 +68,7 @@ test('encontra database pelo nome', function (): void {
         ->and($mockClient->getLastPendingRequest()->query()->get('filter[name]'))->toBe('db_two');
 });
 
-test('retorna null quando database não é encontrada pelo nome', function (): void {
+test('returns null when no database has the name', function (): void {
     $mockClient = new MockClient([
         ListDatabasesRequest::class => MockResponse::make(forgeCollection([])),
     ]);
@@ -76,7 +76,7 @@ test('retorna null quando database não é encontrada pelo nome', function (): v
     expect(makeDatabaseResource($mockClient)->findByName(123, 'nonexistent'))->toBeNull();
 });
 
-test('cria database e retorna DTO', function (): void {
+test('creates a database and returns its DTO', function (): void {
     $mockClient = new MockClient([
         CreateDatabaseRequest::class => MockResponse::make(forgeDocument(makeDatabaseResourcePayload(5, 'new_db', 'installing')), 202),
     ]);
@@ -89,7 +89,7 @@ test('cria database e retorna DTO', function (): void {
         ->status->toBe('installing');
 });
 
-test('aguarda instalação da database, dormindo entre as tentativas', function (): void {
+test('waits for the database installation, sleeping between the attempts', function (): void {
     Sleep::fake();
 
     $mockClient = new MockClient([
@@ -104,7 +104,7 @@ test('aguarda instalação da database, dormindo entre as tentativas', function 
     Sleep::assertSequence([Sleep::for(5)->seconds(), Sleep::for(5)->seconds()]);
 });
 
-test('lança exceção quando instalação da database expira depois de várias tentativas', function (): void {
+test('throws when the database is not installed after several attempts', function (): void {
     Sleep::fake();
 
     $mockClient = new MockClient([
@@ -119,7 +119,7 @@ test('lança exceção quando instalação da database expira depois de várias 
     $mockClient->assertSentCount(3);
 });
 
-test('deleta database com sucesso', function (): void {
+test('deletes a database', function (): void {
     $mockClient = new MockClient([
         DeleteDatabaseRequest::class => MockResponse::make('', 202),
     ]);

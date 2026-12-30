@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Ddr\ForgeTestBranches\Services\DeploymentScriptBuilder;
 
-test('gera script de deploy padrão com branch', function (?string $customScript): void {
+test('builds the default script for the branch', function (?string $customScript): void {
     config([
         'forge-test-branches.deploy.script' => $customScript,
         'forge-test-branches.deploy.seed' => false,
@@ -25,7 +25,7 @@ test('gera script de deploy padrão com branch', function (?string $customScript
     'empty custom script' => [''],
 ]);
 
-test('usa script customizado quando configurado', function (): void {
+test('uses the custom script when there is one', function (): void {
     config(['forge-test-branches.deploy.script' => 'git pull origin {branch} && composer install']);
 
     $builder = new DeploymentScriptBuilder();
@@ -34,7 +34,7 @@ test('usa script customizado quando configurado', function (): void {
     expect($script)->toBe('git pull origin feat/hu-123 && composer install');
 });
 
-test('inclui comando seed quando seed está habilitado', function (?string $seedClass): void {
+test('adds the seed command when seeding is enabled', function (?string $seedClass): void {
     config([
         'forge-test-branches.deploy.script' => null,
         'forge-test-branches.deploy.seed' => true,
@@ -50,7 +50,7 @@ test('inclui comando seed quando seed está habilitado', function (?string $seed
     'empty seed class' => [''],
 ]);
 
-test('inclui comando seed com classe específica quando configurado', function (): void {
+test('adds the seed command with the configured class', function (): void {
     config([
         'forge-test-branches.deploy.script' => null,
         'forge-test-branches.deploy.seed' => true,
@@ -63,7 +63,7 @@ test('inclui comando seed com classe específica quando configurado', function (
     expect($script)->toContain('artisan db:seed --class=ReviewSeeder --force');
 });
 
-test('cria e remove auth.json antes e depois do composer install', function (): void {
+test('creates auth.json before composer install and removes it after', function (): void {
     config([
         'forge-test-branches.deploy.script' => null,
         'forge-test-branches.deploy.seed' => false,
@@ -78,14 +78,14 @@ test('cria e remove auth.json antes e depois do composer install', function (): 
         ->toContain('artisan forge-test-branches:create-auth-json --cleanup');
 });
 
-test('lança exceção para nome de branch com caracteres inválidos', function (): void {
+test('throws when the branch name has invalid characters', function (): void {
     config(['forge-test-branches.deploy.script' => null]);
 
     $builder = new DeploymentScriptBuilder();
     $builder->build('feat/test; rm -rf /');
 })->throws(InvalidArgumentException::class, 'Branch name contains invalid characters');
 
-test('lança exceção para nome de classe de seed inválido', function (): void {
+test('throws when the seed class name is invalid', function (): void {
     config([
         'forge-test-branches.deploy.script' => null,
         'forge-test-branches.deploy.seed' => true,

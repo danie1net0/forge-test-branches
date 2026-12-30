@@ -18,7 +18,7 @@ function makeSiteResource(MockClient $mockClient): SiteResource
     return new SiteResource($connector);
 }
 
-test('lista sites do servidor', function (): void {
+test('lists the sites of the server', function (): void {
     $mockClient = new MockClient([
         ListSitesRequest::class => MockResponse::make(forgeCollection([
             forgeResource('sites', 1, forgeSiteAttributes('site1.example.com')),
@@ -36,7 +36,7 @@ test('lista sites do servidor', function (): void {
         ->id->toBe(2);
 });
 
-test('obtém site por id', function (): void {
+test('gets a site by id', function (): void {
     $mockClient = new MockClient([
         GetSiteRequest::class => MockResponse::make(forgeDocument(forgeResource('sites', 456, forgeSiteAttributes('test.example.com')))),
     ]);
@@ -49,7 +49,7 @@ test('obtém site por id', function (): void {
         ->name->toBe('test.example.com');
 });
 
-test('encontra site pelo domínio usando filtro por nome', function (): void {
+test('finds a site by domain with the name filter', function (): void {
     $mockClient = new MockClient([
         ListSitesRequest::class => MockResponse::make(forgeCollection([
             forgeResource('sites', 1, forgeSiteAttributes('sub.target.example.com')),
@@ -65,7 +65,7 @@ test('encontra site pelo domínio usando filtro por nome', function (): void {
         ->and($mockClient->getLastPendingRequest()->query()->get('filter[name]'))->toBe('target.example.com');
 });
 
-test('retorna null quando site não é encontrado pelo domínio', function (): void {
+test('returns null when no site has the domain', function (): void {
     $mockClient = new MockClient([
         ListSitesRequest::class => MockResponse::make(forgeCollection([])),
     ]);
@@ -73,7 +73,7 @@ test('retorna null quando site não é encontrado pelo domínio', function (): v
     expect(makeSiteResource($mockClient)->findByName(123, 'nonexistent.example.com'))->toBeNull();
 });
 
-test('aguarda instalação do site e do repositório, ignorando o status de deploy', function (): void {
+test('waits for the site and the repository to install, whatever the deployment status', function (): void {
     Sleep::fake();
 
     $mockClient = new MockClient([
@@ -97,7 +97,7 @@ test('aguarda instalação do site e do repositório, ignorando o status de depl
     Sleep::assertSequence([Sleep::for(2)->seconds(), Sleep::for(2)->seconds()]);
 });
 
-test('lança exceção quando instalação do site expira', function (): void {
+test('throws when the site is not installed in time', function (): void {
     Sleep::fake();
 
     $mockClient = new MockClient([
@@ -112,7 +112,7 @@ test('lança exceção quando instalação do site expira', function (): void {
     $mockClient->assertSentCount(3);
 });
 
-test('lança exceção imediatamente quando a instalação do site falha', function (string $status): void {
+test('throws as soon as the site installation fails', function (string $status): void {
     Sleep::fake();
 
     $mockClient = new MockClient([
@@ -125,12 +125,12 @@ test('lança exceção imediatamente quando a instalação do site falha', funct
     $mockClient->assertSentCount(1);
     Sleep::assertNeverSlept();
 })->with([
-    'falhou' => ['failed'],
-    'sendo removido' => ['removing'],
-    'sendo desinstalado' => ['uninstalling'],
+    'failed' => ['failed'],
+    'being removed' => ['removing'],
+    'being uninstalled' => ['uninstalling'],
 ]);
 
-test('cria site e retorna SiteData', function (): void {
+test('creates a site and returns its DTO', function (): void {
     $mockClient = new MockClient([
         CreateSiteRequest::class => MockResponse::make(forgeDocument(forgeResource('sites', 200, forgeSiteAttributes('new.example.com', ['status' => 'creating']))), 202),
     ]);
@@ -143,7 +143,7 @@ test('cria site e retorna SiteData', function (): void {
         ->status->toBe('creating');
 });
 
-test('deleta site com sucesso', function (): void {
+test('deletes a site', function (): void {
     $mockClient = new MockClient([
         DeleteSiteRequest::class => MockResponse::make('', 202),
     ]);
@@ -154,7 +154,7 @@ test('deleta site com sucesso', function (): void {
     expect($mockClient->getLastPendingRequest()->getUrl())->toBe('https://forge.laravel.com/api/orgs/test-org/servers/123/sites/456');
 });
 
-test('executa deploy do site com sucesso', function (): void {
+test('deploys a site', function (): void {
     $mockClient = new MockClient([
         DeploySiteRequest::class => MockResponse::make(forgeDocument(forgeResource('deployments', 99, ['status' => 'queued'])), 202),
     ]);
@@ -165,7 +165,7 @@ test('executa deploy do site com sucesso', function (): void {
     expect($mockClient->getLastPendingRequest()->getUrl())->toBe('https://forge.laravel.com/api/orgs/test-org/servers/123/sites/456/deployments');
 });
 
-test('atualiza script de deploy', function (): void {
+test('updates the deploy script', function (): void {
     $mockClient = new MockClient([
         UpdateDeploymentScriptRequest::class => MockResponse::make(forgeDocument(forgeResource('deploymentScripts', 456, ['content' => 'git pull', 'auto_source' => false]))),
     ]);
@@ -178,7 +178,7 @@ test('atualiza script de deploy', function (): void {
         ->body()->all()->toBe(['content' => 'cd /home/forge && git pull']);
 });
 
-test('habilita push to deploy', function (): void {
+test('enables push to deploy', function (): void {
     $mockClient = new MockClient([
         EnableQuickDeployRequest::class => MockResponse::make('', 202),
     ]);
@@ -189,7 +189,7 @@ test('habilita push to deploy', function (): void {
     expect($mockClient->getLastPendingRequest()->getUrl())->toBe('https://forge.laravel.com/api/orgs/test-org/servers/123/sites/456/deployments/push-to-deploy');
 });
 
-test('obtém o arquivo .env do site', function (): void {
+test('gets the .env file of the site', function (): void {
     $mockClient = new MockClient([
         GetEnvironmentFileRequest::class => MockResponse::make(forgeDocument(forgeResource('environments', 456, ['content' => 'APP_ENV=production']))),
     ]);
@@ -200,7 +200,7 @@ test('obtém o arquivo .env do site', function (): void {
         ->and($mockClient->getLastPendingRequest()->getUrl())->toBe('https://forge.laravel.com/api/orgs/test-org/servers/123/sites/456/environment');
 });
 
-test('atualiza o arquivo .env do site', function (): void {
+test('updates the .env file of the site', function (): void {
     $mockClient = new MockClient([
         UpdateEnvironmentFileRequest::class => MockResponse::make('', 202),
     ]);
@@ -213,7 +213,7 @@ test('atualiza o arquivo .env do site', function (): void {
         ->body()->all()->toBe(['environment' => 'APP_ENV=staging']);
 });
 
-test('aguarda o arquivo .env conter o valor esperado antes de prosseguir', function (): void {
+test('waits for the .env file to contain the expected value', function (): void {
     Sleep::fake();
 
     $mockClient = new MockClient([
@@ -226,7 +226,7 @@ test('aguarda o arquivo .env conter o valor esperado antes de prosseguir', funct
     expect($result)->toContain('DB_DATABASE=review_feat');
 });
 
-test('lança timeout se o arquivo .env nunca refletir a escrita', function (): void {
+test('times out when the .env file never shows the update', function (): void {
     Sleep::fake();
 
     $mockClient = new MockClient([

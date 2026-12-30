@@ -7,25 +7,25 @@ use Ddr\ForgeTestBranches\Integrations\Forge\ForgeConnector;
 use Ddr\ForgeTestBranches\Integrations\Forge\Requests\Sites\ListSitesRequest;
 use Saloon\Http\Faking\{MockClient, MockResponse};
 
-test('resolve endpoint corretamente', function (): void {
+test('resolves the endpoint', function (): void {
     $request = new ListSitesRequest(123);
 
     expect($request->resolveEndpoint())->toBe('/servers/123/sites');
 });
 
-test('usa método GET', function (): void {
+test('uses the GET method', function (): void {
     $request = new ListSitesRequest(123);
 
     expect($request->getMethod()->value)->toBe('GET');
 });
 
-test('filtra pelo nome', function (): void {
+test('filters by name', function (): void {
     $request = new ListSitesRequest(123)->filterByName('test.example.com');
 
     expect($request->query()->get('filter[name]'))->toBe('test.example.com');
 });
 
-test('lista sites e retorna array de DTOs', function (): void {
+test('lists the sites as DTOs', function (): void {
     $mockClient = new MockClient([
         ListSitesRequest::class => MockResponse::make(forgeCollection([
             forgeResource('sites', 1, forgeSiteAttributes('test.example.com')),
@@ -50,7 +50,7 @@ test('lista sites e retorna array de DTOs', function (): void {
         ->name->toBe('site2.example.com');
 });
 
-test('retorna array vazio quando não há sites', function (): void {
+test('returns an empty array when there are no sites', function (): void {
     $mockClient = new MockClient([
         ListSitesRequest::class => MockResponse::make(forgeCollection([])),
     ]);

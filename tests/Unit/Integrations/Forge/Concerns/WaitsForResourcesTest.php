@@ -25,7 +25,7 @@ function waiter(): object
     };
 }
 
-test('retorna assim que o recurso está pronto, sem dormir', function (): void {
+test('returns as soon as the resource is ready, without sleeping', function (): void {
     Sleep::fake();
 
     $result = waiter()->wait(
@@ -40,7 +40,7 @@ test('retorna assim que o recurso está pronto, sem dormir', function (): void {
     Sleep::assertNeverSlept();
 });
 
-test('tenta novamente até ficar pronto, dormindo entre as tentativas', function (): void {
+test('tries until the resource is ready, sleeping between the attempts', function (): void {
     Sleep::fake();
 
     $attempts = 0;
@@ -65,7 +65,7 @@ test('tenta novamente até ficar pronto, dormindo entre as tentativas', function
     ]);
 });
 
-test('lança timeout após esgotar as tentativas, sem dormir depois da última', function (): void {
+test('times out after the last attempt, without sleeping after it', function (): void {
     Sleep::fake();
 
     $attempts = 0;
@@ -94,7 +94,7 @@ test('lança timeout após esgotar as tentativas, sem dormir depois da última',
     ]);
 });
 
-test('lança exceção de falha imediatamente, sem esperar o timeout', function (): void {
+test('throws as soon as the resource fails, without waiting for the timeout', function (): void {
     Sleep::fake();
 
     $attempts = 0;
@@ -121,7 +121,7 @@ test('lança exceção de falha imediatamente, sem esperar o timeout', function 
     Sleep::assertNeverSlept();
 });
 
-test('usa "unknown" quando nenhum describe é informado', function (): void {
+test('describes the state as "unknown" without a describe callback', function (): void {
     Sleep::fake();
 
     $action = fn () => waiter()->wait(

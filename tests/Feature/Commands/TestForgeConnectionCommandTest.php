@@ -43,7 +43,7 @@ function bindForgeClientWithMockedResponse(int $status, mixed $body = ['message'
     return $mockClient;
 }
 
-test('testa conexão com sucesso', function (): void {
+test('tests the connection', function (): void {
     $siteResource = Mockery::mock(SiteResource::class);
     $databaseResource = Mockery::mock(DatabaseResource::class);
     $databaseUserResource = Mockery::mock(DatabaseUserResource::class);
@@ -102,7 +102,7 @@ test('testa conexão com sucesso', function (): void {
         ]));
 });
 
-test('exibe erro de configuração antes de tentar conectar quando a organização não está definida', function (): void {
+test('displays the configuration error before connecting when the organization is not set', function (): void {
     config(['forge-test-branches.organization' => null]);
 
     expect(Artisan::call('forge-test-branches:test-connection'))->toBe(1)
@@ -154,7 +154,7 @@ test('suggests no cause for an HTTP failure it does not know', function (): void
         ->not->toContain('Possible causes:');
 });
 
-test('exibe erro genérico quando conexão falha sem código HTTP', function (): void {
+test('displays a generic error when the connection fails without an HTTP status', function (): void {
     $siteResource = Mockery::mock(SiteResource::class);
     $siteResource->shouldReceive('list')
         ->once()
