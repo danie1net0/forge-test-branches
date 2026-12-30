@@ -89,3 +89,7 @@ test('retorna array vazio quando repositório não tem branches', function (): v
 
     expect($resolver->resolve())->toBe([]);
 });
+
+test('is shared by the container', function (): void {
+    expect(resolve(RemoteBranchResolver::class))->toBe(resolve(RemoteBranchResolver::class));
+});

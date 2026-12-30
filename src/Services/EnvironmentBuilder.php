@@ -9,11 +9,13 @@ use Ddr\ForgeTestBranches\Data\{CreateDatabaseData, CreateDatabaseUserData, Crea
 use Ddr\ForgeTestBranches\Exceptions\{ConfigurationException, DomainNotFoundException};
 use Ddr\ForgeTestBranches\Integrations\Forge\ForgeClient;
 use Ddr\ForgeTestBranches\Logger;
+use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Saloon\Exceptions\Request\Statuses\NotFoundException;
 use Throwable;
 
+#[Singleton]
 class EnvironmentBuilder
 {
     /** @var array<int, string> */

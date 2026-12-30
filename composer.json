@@ -19,7 +19,7 @@
   ],
   "require": {
     "php": "^8.4",
-    "illuminate/contracts": "^12.0||^13.0",
+    "illuminate/contracts": "^12.21||^13.0",
     "saloonphp/laravel-plugin": "^3.0||^4.0",
     "saloonphp/saloon": "^3.0||^4.0",
     "spatie/laravel-data": "^4.0",

@@ -110,3 +110,9 @@ test('returns DatabaseUserResource instance', function (): void {
 
     expect($client->databaseUsers())->toBeInstanceOf(DatabaseUserResource::class);
 });
+
+test('is shared by the container', function (): void {
+    config(['forge-test-branches.forge_api_token' => 'test-token', 'forge-test-branches.organization' => 'test-org']);
+
+    expect(resolve(ForgeClient::class))->toBe(resolve(ForgeClient::class));
+});

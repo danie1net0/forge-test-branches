@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Ddr\ForgeTestBranches;
 
+use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Support\Facades\Log;
 use Psr\Log\LoggerInterface;
 
+#[Singleton]
 class Logger
 {
     private readonly LoggerInterface $channel;

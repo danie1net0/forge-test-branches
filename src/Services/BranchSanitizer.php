@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Ddr\ForgeTestBranches\Services;
 
+use Illuminate\Container\Attributes\Singleton;
+
+#[Singleton]
 class BranchSanitizer
 {
     public function sanitize(string $branch): string

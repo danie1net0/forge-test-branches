@@ -137,3 +137,7 @@ test('accepts any truthy value to enable the logging', function (): void {
 
     new Logger()->info('test message');
 });
+
+test('is shared by the container', function (): void {
+    expect(resolve(Logger::class))->toBe(resolve(Logger::class));
+});

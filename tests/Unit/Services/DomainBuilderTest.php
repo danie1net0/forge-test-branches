@@ -77,3 +77,7 @@ test('finds no slug when the base domain is not configured', function (): void {
 
     expect(new DomainBuilder()->extractSlugFromDomain('feat-login.review.example.com'))->toBeNull();
 });
+
+test('is shared by the container', function (): void {
+    expect(resolve(DomainBuilder::class))->toBe(resolve(DomainBuilder::class));
+});

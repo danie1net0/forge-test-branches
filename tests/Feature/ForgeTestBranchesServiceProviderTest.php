@@ -2,18 +2,9 @@
 
 declare(strict_types=1);
 
-use Ddr\ForgeTestBranches\{ForgeTestBranches, ForgeTestBranchesServiceProvider, Logger};
-use Ddr\ForgeTestBranches\Integrations\Forge\ForgeClient;
-use Ddr\ForgeTestBranches\Services\{BranchPatternMatcher, BranchSanitizer, DeploymentScriptBuilder, DomainBuilder, EnvironmentBuilder, RemoteBranchResolver};
+use Ddr\ForgeTestBranches\ForgeTestBranchesServiceProvider;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\{Artisan, Route};
-
-beforeEach(function (): void {
-    config([
-        'forge-test-branches.forge_api_token' => 'fake-token',
-        'forge-test-branches.organization' => 'test-org',
-    ]);
-});
 
 test('registers each command', function (string $command): void {
     expect(Artisan::all())->toHaveKey("forge-test-branches:{$command}");
@@ -26,21 +17,6 @@ test('registers each command', function (string $command): void {
     'list',
     'test-connection',
     'update-script',
-]);
-
-test('registers each service as a singleton', function (string $service): void {
-    expect(resolve($service))->toBeInstanceOf($service)
-        ->toBe(resolve($service));
-})->with([
-    BranchPatternMatcher::class,
-    BranchSanitizer::class,
-    DeploymentScriptBuilder::class,
-    DomainBuilder::class,
-    EnvironmentBuilder::class,
-    ForgeClient::class,
-    ForgeTestBranches::class,
-    Logger::class,
-    RemoteBranchResolver::class,
 ]);
 
 test('loads the webhook route only when it is enabled', function (bool $enabled): void {

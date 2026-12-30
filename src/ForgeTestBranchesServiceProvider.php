@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace Ddr\ForgeTestBranches;
 
-use Ddr\ForgeTestBranches\Integrations\Forge\ForgeClient;
 use Spatie\LaravelPackageTools\{Package, PackageServiceProvider};
 use Ddr\ForgeTestBranches\Commands\{CreateComposerAuthCommand, CreateEnvironmentCommand, DeployEnvironmentCommand, DestroyEnvironmentCommand, InstallCommand, ListEnvironmentsCommand, TestForgeConnectionCommand, UpdateDeployScriptCommand};
-use Ddr\ForgeTestBranches\Services\{BranchPatternMatcher, BranchSanitizer, DeploymentScriptBuilder, DomainBuilder, EnvironmentBuilder, RemoteBranchResolver};
 
 class ForgeTestBranchesServiceProvider extends PackageServiceProvider
 {
@@ -31,16 +29,6 @@ class ForgeTestBranchesServiceProvider extends PackageServiceProvider
     public function packageRegistered(): void
     {
         $this->registerLogChannel();
-
-        $this->app->singleton(ForgeClient::class, fn (): ForgeClient => new ForgeClient());
-        $this->app->singleton(BranchPatternMatcher::class);
-        $this->app->singleton(BranchSanitizer::class);
-        $this->app->singleton(DomainBuilder::class);
-        $this->app->singleton(DeploymentScriptBuilder::class);
-        $this->app->singleton(EnvironmentBuilder::class);
-        $this->app->singleton(RemoteBranchResolver::class);
-        $this->app->singleton(ForgeTestBranches::class);
-        $this->app->singleton(Logger::class);
     }
 
     public function packageBooted(): void

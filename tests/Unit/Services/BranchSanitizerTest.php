@@ -39,3 +39,7 @@ test('limits maximum length to 63 characters', function (): void {
 
     expect(mb_strlen($sanitizer->sanitize(str_repeat('a', 100))))->toBe(63);
 });
+
+test('is shared by the container', function (): void {
+    expect(resolve(BranchSanitizer::class))->toBe(resolve(BranchSanitizer::class));
+});

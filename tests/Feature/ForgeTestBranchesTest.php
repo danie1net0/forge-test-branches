@@ -147,3 +147,9 @@ test('lista todos os ambientes', function (): void {
         ->and($result[0]->branch)->toBe('feat/one')
         ->and($result[1]->branch)->toBe('feat/two');
 });
+
+test('is shared by the container', function (): void {
+    config(['forge-test-branches.forge_api_token' => 'test-token', 'forge-test-branches.organization' => 'test-org']);
+
+    expect(resolve(ForgeTestBranches::class))->toBe(resolve(ForgeTestBranches::class));
+});

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Ddr\ForgeTestBranches\Services;
 
+use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Support\Facades\Process;
 
+#[Singleton]
 class RemoteBranchResolver
 {
     /** @return array<string>|null */

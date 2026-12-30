@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Ddr\ForgeTestBranches\Services;
 
+use Illuminate\Container\Attributes\Singleton;
 use InvalidArgumentException;
 
+#[Singleton]
 class DeploymentScriptBuilder
 {
     private const string BRANCH_PATTERN = '/^[a-zA-Z0-9\/_\-\.]+$/';
