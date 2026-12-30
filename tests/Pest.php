@@ -14,12 +14,13 @@ uses(TestCase::class)->in(__DIR__);
  */
 function forgeResource(string $type, int $id, array $attributes): array
 {
-    return [
-        'id' => (string) $id,
-        'type' => $type,
-        'attributes' => $attributes,
-        'links' => ['self' => ['href' => "https://forge.laravel.com/api/{$type}/{$id}"]],
-    ];
+    $resource = [];
+    $resource['id'] = (string) $id;
+    $resource['type'] = $type;
+    $resource['attributes'] = $attributes;
+    $resource['links'] = ['self' => ['href' => "https://forge.laravel.com/api/{$type}/{$id}"]];
+
+    return $resource;
 }
 
 /**
@@ -31,7 +32,10 @@ function forgeResource(string $type, int $id, array $attributes): array
  */
 function forgeDocument(array $data): array
 {
-    return ['data' => $data];
+    $document = [];
+    $document['data'] = $data;
+
+    return $document;
 }
 
 /**
@@ -42,11 +46,12 @@ function forgeDocument(array $data): array
  */
 function forgeCollection(array $data, ?string $nextCursor = null): array
 {
-    return [
-        'data' => $data,
-        'links' => ['first' => null, 'last' => null, 'prev' => null, 'next' => null],
-        'meta' => ['per_page' => 30, 'next_cursor' => $nextCursor, 'prev_cursor' => null],
-    ];
+    $collection = [];
+    $collection['data'] = $data;
+    $collection['links'] = ['first' => null, 'last' => null, 'prev' => null, 'next' => null];
+    $collection['meta'] = ['per_page' => 30, 'next_cursor' => $nextCursor, 'prev_cursor' => null];
+
+    return $collection;
 }
 
 /**
@@ -55,30 +60,30 @@ function forgeCollection(array $data, ?string $nextCursor = null): array
  */
 function forgeSiteAttributes(string $name = 'test.example.com', array $overrides = []): array
 {
-    return [
-        'name' => $name,
+    $attributes = [];
+    $attributes['name'] = $name;
+    $attributes['status'] = 'installed';
+    $attributes['url'] = "https://{$name}";
+    $attributes['user'] = 'forge';
+    $attributes['https'] = false;
+    $attributes['web_directory'] = '/public';
+    $attributes['root_directory'] = "/home/forge/{$name}";
+    $attributes['aliases'] = [];
+    $attributes['php_version'] = 'php84';
+    $attributes['deployment_status'] = null;
+    $attributes['quick_deploy'] = true;
+    $attributes['isolated'] = false;
+    $attributes['repository'] = [
+        'provider' => 'gitlab',
+        'url' => 'user/repo',
+        'branch' => 'main',
         'status' => 'installed',
-        'url' => "https://{$name}",
-        'user' => 'forge',
-        'https' => false,
-        'web_directory' => '/public',
-        'root_directory' => "/home/forge/{$name}",
-        'aliases' => [],
-        'php_version' => 'php84',
-        'deployment_status' => null,
-        'quick_deploy' => true,
-        'isolated' => false,
-        'repository' => [
-            'provider' => 'gitlab',
-            'url' => 'user/repo',
-            'branch' => 'main',
-            'status' => 'installed',
-        ],
-        'app_type' => 'Laravel',
-        'created_at' => '2025-07-29T09:00:00Z',
-        'updated_at' => '2025-07-29T09:00:00Z',
-        ...$overrides,
     ];
+    $attributes['app_type'] = 'Laravel';
+    $attributes['created_at'] = '2025-07-29T09:00:00Z';
+    $attributes['updated_at'] = '2025-07-29T09:00:00Z';
+
+    return array_merge($attributes, $overrides);
 }
 
 /**
@@ -87,13 +92,13 @@ function forgeSiteAttributes(string $name = 'test.example.com', array $overrides
  */
 function forgeDatabaseAttributes(string $name = 'review_feat_login', array $overrides = []): array
 {
-    return [
-        'name' => $name,
-        'status' => 'installed',
-        'created_at' => '2025-07-29T09:00:00Z',
-        'updated_at' => '2025-07-30T09:00:00Z',
-        ...$overrides,
-    ];
+    $attributes = [];
+    $attributes['name'] = $name;
+    $attributes['status'] = 'installed';
+    $attributes['created_at'] = '2025-07-29T09:00:00Z';
+    $attributes['updated_at'] = '2025-07-30T09:00:00Z';
+
+    return array_merge($attributes, $overrides);
 }
 
 /**
@@ -102,13 +107,13 @@ function forgeDatabaseAttributes(string $name = 'review_feat_login', array $over
  */
 function forgeDatabaseUserAttributes(string $name = 'review_feat_login', array $overrides = []): array
 {
-    return [
-        'name' => $name,
-        'status' => 'installed',
-        'created_at' => '2025-07-29T09:00:00Z',
-        'updated_at' => '2025-07-30T09:00:00Z',
-        ...$overrides,
-    ];
+    $attributes = [];
+    $attributes['name'] = $name;
+    $attributes['status'] = 'installed';
+    $attributes['created_at'] = '2025-07-29T09:00:00Z';
+    $attributes['updated_at'] = '2025-07-30T09:00:00Z';
+
+    return array_merge($attributes, $overrides);
 }
 
 /**
@@ -117,16 +122,16 @@ function forgeDatabaseUserAttributes(string $name = 'review_feat_login', array $
  */
 function forgeDomainAttributes(string $name = 'feat-login.review.example.com', array $overrides = []): array
 {
-    return [
-        'name' => $name,
-        'type' => 'primary',
-        'status' => 'enabled',
-        'www_redirect_type' => null,
-        'allow_wildcard_subdomains' => false,
-        'created_at' => '2025-07-29T09:00:00Z',
-        'updated_at' => '2025-07-30T09:00:00Z',
-        ...$overrides,
-    ];
+    $attributes = [];
+    $attributes['name'] = $name;
+    $attributes['type'] = 'primary';
+    $attributes['status'] = 'enabled';
+    $attributes['www_redirect_type'] = null;
+    $attributes['allow_wildcard_subdomains'] = false;
+    $attributes['created_at'] = '2025-07-29T09:00:00Z';
+    $attributes['updated_at'] = '2025-07-30T09:00:00Z';
+
+    return array_merge($attributes, $overrides);
 }
 
 /**
@@ -135,18 +140,18 @@ function forgeDomainAttributes(string $name = 'feat-login.review.example.com', a
  */
 function forgeCertificateAttributes(array $overrides = []): array
 {
-    return [
-        'type' => 'letsencrypt',
-        'verification_method' => 'http-01',
-        'key_type' => 'ecdsa',
-        'preferred_chain' => null,
-        'request_status' => 'created',
-        'status' => 'installed',
-        'active' => true,
-        'created_at' => '2025-07-29T09:00:00Z',
-        'updated_at' => '2025-07-30T09:00:00Z',
-        ...$overrides,
-    ];
+    $attributes = [];
+    $attributes['type'] = 'letsencrypt';
+    $attributes['verification_method'] = 'http-01';
+    $attributes['key_type'] = 'ecdsa';
+    $attributes['preferred_chain'] = null;
+    $attributes['request_status'] = 'created';
+    $attributes['status'] = 'installed';
+    $attributes['active'] = true;
+    $attributes['created_at'] = '2025-07-29T09:00:00Z';
+    $attributes['updated_at'] = '2025-07-30T09:00:00Z';
+
+    return array_merge($attributes, $overrides);
 }
 
 function makeEnvironmentData(string $branch = 'feat/login', int $siteId = 100): EnvironmentData

@@ -34,6 +34,9 @@ class ListSitesRequest extends PaginatedRequest
     /** @return array<string, int> */
     protected function parentAttributes(): array
     {
-        return ['server_id' => $this->serverId];
+        $attributes = [];
+        $attributes['server_id'] = $this->serverId;
+
+        return $attributes;
     }
 }

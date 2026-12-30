@@ -93,9 +93,10 @@ class ForgeConnector extends Connector
 
     protected function defaultHeaders(): array
     {
-        return [
-            'Accept' => 'application/json',
-        ];
+        $headers = [];
+        $headers['Accept'] = 'application/json';
+
+        return $headers;
     }
 
     protected function defaultAuth(): TokenAuthenticator

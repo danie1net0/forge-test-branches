@@ -76,10 +76,9 @@ trait ParsesJsonApiResponses
         /** @var array<string, mixed> $attributes */
         $attributes = $resource['attributes'] ?? [];
 
-        return [
-            ...$attributes,
-            ...$extraAttributes,
-            'id' => (int) $resource['id'],
-        ];
+        $flattened = [...$attributes, ...$extraAttributes];
+        $flattened['id'] = (int) $resource['id'];
+
+        return $flattened;
     }
 }

@@ -32,9 +32,10 @@ class ListDomainsRequest extends PaginatedRequest
     /** @return array<string, int> */
     protected function parentAttributes(): array
     {
-        return [
-            'server_id' => $this->serverId,
-            'site_id' => $this->siteId,
-        ];
+        $attributes = [];
+        $attributes['server_id'] = $this->serverId;
+        $attributes['site_id'] = $this->siteId;
+
+        return $attributes;
     }
 }

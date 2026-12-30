@@ -77,7 +77,9 @@ function makeForgeMocks(): array
         $forge->shouldReceive($method)->andReturn($resource);
     }
 
-    return [...$resources, 'forge' => $forge];
+    $resources['forge'] = $forge;
+
+    return $resources;
 }
 
 function makeEnvironmentBuilder(ForgeClient $forgeClient, Logger $logger = new RecordingLogger()): EnvironmentBuilder

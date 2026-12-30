@@ -19,9 +19,10 @@ class TestCase extends Orchestra
 
     protected function getPackageProviders($app): array
     {
-        return [
-            LaravelDataServiceProvider::class,
-            ForgeTestBranchesServiceProvider::class,
-        ];
+        $providers = [];
+        $providers[] = LaravelDataServiceProvider::class;
+        $providers[] = ForgeTestBranchesServiceProvider::class;
+
+        return $providers;
     }
 }

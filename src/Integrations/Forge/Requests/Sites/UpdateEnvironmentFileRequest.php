@@ -32,6 +32,9 @@ class UpdateEnvironmentFileRequest extends Request implements HasBody
      */
     protected function defaultBody(): array
     {
-        return ['environment' => $this->content];
+        $body = [];
+        $body['environment'] = $this->content;
+
+        return $body;
     }
 }

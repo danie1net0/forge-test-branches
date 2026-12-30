@@ -46,14 +46,16 @@ class ObtainLetsEncryptCertificateRequest extends Request implements HasBody
      */
     protected function defaultBody(): array
     {
-        return [
-            'type' => 'letsencrypt',
-            // With `true` Forge switches nginx to the certificate before Let's Encrypt issues it, and validation fails.
-            'enable' => false,
-            'letsencrypt' => [
-                'verification_method' => $this->verificationMethod,
-                'key_type' => $this->keyType,
-            ],
-        ];
+        $letsEncrypt = [];
+        $letsEncrypt['verification_method'] = $this->verificationMethod;
+        $letsEncrypt['key_type'] = $this->keyType;
+
+        $body = [];
+        $body['type'] = 'letsencrypt';
+        // With `true` Forge switches nginx to the certificate before Let's Encrypt issues it, and validation fails.
+        $body['enable'] = false;
+        $body['letsencrypt'] = $letsEncrypt;
+
+        return $body;
     }
 }
