@@ -6,8 +6,10 @@ namespace Ddr\ForgeTestBranches;
 
 use Ddr\ForgeTestBranches\Data\EnvironmentData;
 use Ddr\ForgeTestBranches\Services\EnvironmentBuilder;
+use Illuminate\Container\Attributes\Singleton;
 use RuntimeException;
 
+#[Singleton]
 class ForgeTestBranches
 {
     public function __construct(

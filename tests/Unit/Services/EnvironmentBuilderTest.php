@@ -1107,3 +1107,9 @@ test('logs the deploy before and after triggering it', function (): void {
         ['info', 'Deploy triggered', ['branch' => 'feat/login', 'domain' => 'feat-login.review.example.com']],
     ]);
 });
+
+test('is shared by the container', function (): void {
+    config(['forge-test-branches.forge_api_token' => 'test-token', 'forge-test-branches.organization' => 'test-org']);
+
+    expect(resolve(EnvironmentBuilder::class))->toBe(resolve(EnvironmentBuilder::class));
+});

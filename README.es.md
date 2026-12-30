@@ -147,7 +147,7 @@ Rama eliminada → Webhook dispara → Sitio + BD eliminados
 ## Requisitos
 
 - PHP 8.4+
-- Laravel 12+
+- Laravel 12.21+
 - Cuenta Laravel Forge con un token de API para la [API v2 de Forge](https://forge.laravel.com/docs/api-reference/introduction)
 
 ## Instalación

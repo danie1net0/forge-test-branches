@@ -71,3 +71,7 @@ test('uses default wildcard pattern when config is empty', function (): void {
 
     expect($matcher->isAllowed('any-branch'))->toBeTrue();
 });
+
+test('is shared by the container', function (): void {
+    expect(resolve(BranchPatternMatcher::class))->toBe(resolve(BranchPatternMatcher::class));
+});

@@ -89,3 +89,7 @@ test('finds no slug when the pattern has no place for the branch', function (?st
     'only the base domain' => ['{base}'],
     'no pattern' => [null],
 ]);
+
+test('is shared by the container', function (): void {
+    expect(resolve(DomainBuilder::class))->toBe(resolve(DomainBuilder::class));
+});

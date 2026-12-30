@@ -148,7 +148,7 @@ Branch deleted → Webhook triggers → Site + DB removed
 ## Requirements
 
 - PHP 8.4+
-- Laravel 12+
+- Laravel 12.21+
 - Laravel Forge account with an API token for the [Forge API v2](https://forge.laravel.com/docs/api-reference/introduction)
 
 ## Installation

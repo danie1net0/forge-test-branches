@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Ddr\ForgeTestBranches\Services;
 
+use Illuminate\Container\Attributes\Singleton;
+
+#[Singleton]
 class BranchPatternMatcher
 {
     public function isAllowed(string $branch): bool

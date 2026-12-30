@@ -95,3 +95,7 @@ test('lança exceção para nome de classe de seed inválido', function (): void
     $builder = new DeploymentScriptBuilder();
     $builder->build('feat/test');
 })->throws(InvalidArgumentException::class, 'Invalid seed class name');
+
+test('is shared by the container', function (): void {
+    expect(resolve(DeploymentScriptBuilder::class))->toBe(resolve(DeploymentScriptBuilder::class));
+});

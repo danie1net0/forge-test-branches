@@ -6,7 +6,9 @@ namespace Ddr\ForgeTestBranches\Integrations\Forge;
 
 use Ddr\ForgeTestBranches\Exceptions\ConfigurationException;
 use Ddr\ForgeTestBranches\Integrations\Forge\Resources\{DatabaseResource, DatabaseUserResource, DomainResource, SiteResource};
+use Illuminate\Container\Attributes\Singleton;
 
+#[Singleton]
 class ForgeClient
 {
     protected ForgeConnector $connector;
