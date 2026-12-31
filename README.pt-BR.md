@@ -477,7 +477,7 @@ Apenas branches que correspondem aos padrões terão ambientes criados.
 
 ### Limpeza de órfãos
 
-Ambientes ficam órfãos quando a branch é deletada sem acionar o webhook (ex: deletada via merge request). O comando `list` detecta esses ambientes comparando com as branches remotas via `git ls-remote`.
+Ambientes ficam órfãos quando a branch é deletada sem acionar o webhook (ex: deletada via merge request). O comando `list` detecta esses ambientes comparando com as branches remotas via `git ls-remote`. O ambiente é mantido enquanto alguma branch remota corresponder ao domínio dele, mesmo que o Forge não informe a branch do site.
 
 ```bash
 # Ver todos os ambientes com status
