@@ -311,3 +311,30 @@ test('destroys only the orphans, going on when one of them is not found', functi
         '',
     ]));
 });
+
+test('keeps the environment while a remote branch has its slug', function (string $branch): void {
+    $builder = Mockery::mock(EnvironmentBuilder::class);
+    $builder->shouldReceive('listAll')->once()->andReturn([makeListEnvData($branch, 'feat-login')]);
+    $this->app->instance(EnvironmentBuilder::class, $builder);
+
+    Process::fake(['*' => new FakeProcessResult(output: "abc123\trefs/heads/main\nabc456\trefs/heads/feat/login\n")]);
+
+    Artisan::call('forge-test-branches:list', ['--destroy-orphans' => true, '--force' => true]);
+
+    expect(commandOutput())->toBe("Fetching review environments...\nNo orphaned environments found.\n");
+})->with([
+    'branch not reported by Forge' => ['feat-login'],
+    'deleted branch that shared the slug' => ['feat_login'],
+]);
+
+test('keeps the environment of a remote branch published under another slug', function (): void {
+    $builder = Mockery::mock(EnvironmentBuilder::class);
+    $builder->shouldReceive('listAll')->once()->andReturn([makeListEnvData('main', 'staging')]);
+    $this->app->instance(EnvironmentBuilder::class, $builder);
+
+    Process::fake(['*' => new FakeProcessResult(output: "abc123\trefs/heads/main\n")]);
+
+    Artisan::call('forge-test-branches:list', ['--destroy-orphans' => true, '--force' => true]);
+
+    expect(commandOutput())->toBe("Fetching review environments...\nNo orphaned environments found.\n");
+});

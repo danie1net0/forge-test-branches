@@ -477,7 +477,7 @@ Only branches matching the patterns will have environments created.
 
 ### Orphan cleanup
 
-Environments become orphaned when their branch is deleted without triggering the webhook (e.g., deleted via merge request). The `list` command detects these by comparing environments against remote branches via `git ls-remote`.
+Environments become orphaned when their branch is deleted without triggering the webhook (e.g., deleted via merge request). The `list` command detects these by comparing environments against remote branches via `git ls-remote`. An environment is kept while any remote branch resolves to its domain, even if Forge does not report the site's branch.
 
 ```bash
 # See all environments with status

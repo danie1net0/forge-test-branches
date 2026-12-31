@@ -475,7 +475,7 @@ Solo las ramas que coincidan con los patrones tendrán entornos creados.
 
 ### Limpieza de huérfanos
 
-Los entornos quedan huérfanos cuando su rama se elimina sin activar el webhook (ej: eliminada vía merge request). El comando `list` detecta estos entornos comparando con las ramas remotas vía `git ls-remote`.
+Los entornos quedan huérfanos cuando su rama se elimina sin activar el webhook (ej: eliminada vía merge request). El comando `list` detecta estos entornos comparando con las ramas remotas vía `git ls-remote`. El entorno se conserva mientras alguna rama remota corresponda a su dominio, aunque Forge no informe la rama del sitio.
 
 ```bash
 # Ver todos los entornos con estado

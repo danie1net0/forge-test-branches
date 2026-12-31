@@ -6,7 +6,7 @@ namespace Ddr\ForgeTestBranches\Commands;
 
 use Ddr\ForgeTestBranches\Commands\Concerns\ResolvesForgeDependencies;
 use Ddr\ForgeTestBranches\Data\EnvironmentData;
-use Ddr\ForgeTestBranches\Services\{EnvironmentBuilder, RemoteBranchResolver};
+use Ddr\ForgeTestBranches\Services\{BranchSanitizer, EnvironmentBuilder, RemoteBranchResolver};
 use Illuminate\Console\Command;
 use Throwable;
 
@@ -20,6 +20,11 @@ class ListEnvironmentsCommand extends Command
         {--force : Skip confirmation when destroying orphans}';
 
     protected $description = 'Lists review environments on the server';
+
+    public function __construct(private readonly BranchSanitizer $branchSanitizer)
+    {
+        parent::__construct();
+    }
 
     public function handle(RemoteBranchResolver $remoteBranchResolver): int
     {
@@ -80,7 +85,13 @@ class ListEnvironmentsCommand extends Command
     /** @param array<string>|null $remoteBranches */
     private function isOrphan(EnvironmentData $environment, ?array $remoteBranches): bool
     {
-        return $remoteBranches !== null && ! in_array($environment->branch, $remoteBranches, true);
+        if ($remoteBranches === null || in_array($environment->branch, $remoteBranches, true)) {
+            return false;
+        }
+
+        return ! collect($remoteBranches)
+            ->map($this->branchSanitizer->sanitize(...))
+            ->containsStrict($environment->slug);
     }
 
     /**
