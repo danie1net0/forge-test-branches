@@ -1,3 +1,10 @@
+## [2.2.1](https://github.com/danie1net0/forge-test-branches/compare/v2.2.0...v2.2.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* keep live environments when destroying orphans ([e73cb8e](https://github.com/danie1net0/forge-test-branches/commit/e73cb8e793ea2738a980c6cb0a990ba20faba36c))
+
 # [2.2.0](https://github.com/danie1net0/forge-test-branches/compare/v2.1.0...v2.2.0) (2026-12-28)
 
 
