@@ -1,0 +1,14 @@
+{
+  "version.label": {
+    "message": "Atual"
+  },
+  "sidebar.docs.category.Guides": {
+    "message": "Guias"
+  },
+  "sidebar.docs.category.Continuous integration": {
+    "message": "Integração contínua"
+  },
+  "sidebar.docs.category.Reference": {
+    "message": "Referência"
+  }
+}

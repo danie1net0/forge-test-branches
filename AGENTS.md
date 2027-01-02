@@ -31,6 +31,16 @@ as versões do PHP e do Laravel declaradas no `composer.json`.
 - Código, comentários, mensagens dos comandos e descrições de teste em inglês.
 - `README.md` e `README.en.md` em inglês, `README.pt-BR.md` em português e `README.es.md` em espanhol, atualizados na
   mesma mudança.
+- O site da documentação fica em `website/` (Docusaurus): inglês em `website/docs/` e português em
+  `website/i18n/pt-BR/`. Mudança de comportamento, comando ou configuração atualiza as duas versões na mesma mudança.
+  Os textos da interface seguem o mesmo critério, em `website/i18n/pt-BR/code.json`.
+
+## Site da documentação
+
+- Em `website/`: `npm test` (100% de linhas e branches em `src/lib/`), `npm run typecheck` e `npm run build`, que falha
+  com link ou âncora quebrada. O workflow `docs` roda os três e publica no GitHub Pages a partir da `master`.
+- `website/src/lib/environment-names.ts` repete as regras de nome de `BranchSanitizer` e `DatabaseNamer`: mudou uma,
+  mudou a outra, com os mesmos valores esperados nos testes.
 
 ## Git
 

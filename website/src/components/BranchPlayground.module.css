@@ -1,0 +1,160 @@
+/* A git graph: the trunk runs down the left, and each thing the branch creates is a stop on its own line. */
+.playground {
+  --line: 5px;
+  --gutter: 56px;
+  position: relative;
+  padding: 4px 0 4px var(--gutter);
+}
+
+.playground::before {
+  content: '';
+  position: absolute;
+  inset: -32px auto -32px 8px;
+  width: var(--line);
+  border-radius: var(--line);
+  background: var(--trunk);
+}
+
+.origin {
+  position: relative;
+}
+
+.origin::before {
+  content: '';
+  position: absolute;
+  top: 56px;
+  left: calc(10px - var(--gutter));
+  width: calc(var(--gutter) - 10px);
+  height: var(--line);
+  background: var(--branch);
+}
+
+.origin label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+.origin input {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  height: 52px;
+  padding: 2px 16px 0;
+  border: 3px solid var(--branch);
+  border-radius: 26px;
+  background: var(--ifm-background-color);
+  color: var(--ifm-font-color-base);
+  font: 600 1.15rem var(--ifm-font-family-monospace);
+}
+
+.origin input:focus-visible {
+  outline: 3px solid var(--trunk);
+  outline-offset: 3px;
+}
+
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  padding: 12px 0 28px 48px;
+  background: linear-gradient(var(--branch), var(--branch)) 20px 0 / var(--line) 100% no-repeat;
+}
+
+.examples button {
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ifm-color-emphasis-700);
+  font: 500 0.875rem var(--ifm-font-family-monospace);
+  text-decoration: underline;
+  text-decoration-color: var(--ifm-color-emphasis-400);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.examples button:hover,
+.examples button[aria-pressed='true'] {
+  color: var(--ifm-font-color-base);
+  text-decoration-color: var(--branch);
+  text-decoration-thickness: 2px;
+}
+
+.stops {
+  margin: 0;
+}
+
+.stop {
+  position: relative;
+  padding: 0 0 24px 48px;
+}
+
+.stop:last-child {
+  padding-bottom: 0;
+}
+
+/* The line goes on to the next stop, and ends at the last one. */
+.stop:not(:last-child) {
+  background: linear-gradient(var(--branch), var(--branch)) 20px 0 / var(--line) 100% no-repeat;
+}
+
+.stop::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 20px;
+  width: 20px;
+  height: 18px;
+  border: solid var(--branch);
+  border-width: 0 0 var(--line) var(--line);
+  border-bottom-left-radius: 18px;
+}
+
+.stop::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: 28px;
+  width: 17px;
+  height: 17px;
+  border: 4px solid var(--branch);
+  border-radius: 50%;
+  background: var(--ifm-background-color);
+}
+
+.stop dt {
+  padding-left: 10px;
+  color: var(--ifm-color-emphasis-700);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.stop dd {
+  margin: 0;
+  padding-left: 10px;
+  font: 600 1.05rem/1.5 var(--ifm-font-family-monospace);
+  overflow-wrap: anywhere;
+}
+
+/* The option goes whole to the next line. */
+.option {
+  display: inline-block;
+}
+
+.problem {
+  padding-left: 48px;
+  max-width: 560px;
+  margin: 0;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .playground {
+    --gutter: 32px;
+  }
+
+  .stop dd {
+    font-size: 0.95rem;
+  }
+}

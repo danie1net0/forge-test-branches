@@ -6,6 +6,8 @@
 
 **Idiomas:** [English](README.en.md) | [Español](README.es.md) | Português
 
+**Documentação:** [danie1net0.github.io/forge-test-branches/pt-BR](https://danie1net0.github.io/forge-test-branches/pt-BR/)
+
 Crie ambientes de teste efêmeros (review apps) a partir de branches git no Laravel Forge. Ideal para validar features com stakeholders antes do merge.
 
 ## Propósito
@@ -35,7 +37,7 @@ O pacote gerencia o ciclo completo de ambientes de review:
 2. Cria usuário de banco com acesso apenas ao banco criado
 3. Cria um site no Forge com domínio baseado no nome da branch e o repositório git na branch especificada
 4. Configura variáveis de ambiente customizadas
-5. Executa script de deploy (migrations, composer, npm)
+5. Executa script de deploy (composer, migrations e caches)
 6. Configura certificado SSL Let's Encrypt
 7. Habilita quick deploy (opcional)
 
@@ -43,7 +45,6 @@ O pacote gerencia o ciclo completo de ambientes de review:
 
 - Webhook detecta quando branch é deletada
 - Remove site, banco de dados e usuário do banco
-- Limpa registros locais
 
 ## Casos de uso
 
@@ -215,7 +216,7 @@ return [
     ],
 
     'deploy' => [
-        'script' => null, // null = script padrão do Forge
+        'script' => null, // null = script padrão do pacote
         'quick_deploy' => true,
         'seed' => env('FORGE_SEED', false),
         'seed_class' => env('FORGE_SEED_CLASS'),
@@ -425,10 +426,12 @@ jobs:
                   FORGE_ORGANIZATION: ${{ secrets.FORGE_ORGANIZATION }}
                   FORGE_SERVER_ID: ${{ secrets.FORGE_SERVER_ID }}
                   FORGE_REVIEW_DOMAIN: ${{ secrets.FORGE_REVIEW_DOMAIN }}
+                  FORGE_GIT_PROVIDER: github
                   FORGE_GIT_REPOSITORY: ${{ github.repository }}
+                  BRANCH: ${{ github.head_ref }}
               run: |
-                  php artisan forge-test-branches:create --branch=${{ github.head_ref }}
-                  php artisan forge-test-branches:deploy --branch=${{ github.head_ref }}
+                  php artisan forge-test-branches:create --branch="$BRANCH"
+                  php artisan forge-test-branches:deploy --branch="$BRANCH"
 ```
 
 ## Configurações avançadas
@@ -530,7 +533,7 @@ Configuração em `config/forge-test-branches.php`:
 ],
 ```
 
-Defina `FORGE_LOG_ENABLED=false` para desabilitar ou `FORGE_LOG_LEVEL=info` para reduzir a verbosidade.
+Defina `FORGE_LOG_ENABLED=false` para silenciar as mensagens `info` e `debug` (erros e avisos são sempre registrados) ou `FORGE_LOG_LEVEL=info` para reduzir a verbosidade.
 
 ### Database seeding
 
@@ -577,7 +580,7 @@ Verifique:
 
 - O `FORGE_WEBHOOK_SECRET` no `.env` deve ser EXATAMENTE igual ao configurado no GitLab
 - Verifique espaços em branco ou caracteres extras
-- Ou remova o secret: deixe `FORGE_WEBHOOK_SECRET=` vazio no `.env`
+- Sem secret, o endpoint recusa toda chamada com HTTP 403: `FORGE_WEBHOOK_SECRET` é obrigatório
 
 **3. HTTP 404 - Not Found:**
 
@@ -609,7 +612,7 @@ curl -X POST https://sua-app.com/forge-test-branches/webhook \
   }'
 ```
 
-Se retornar `{"message":"Environment not found"}` está funcionando! (o webhook está ativo, apenas o ambiente não existe na base de dados)
+Se retornar `{"message":"Environment not found"}` está funcionando! (o webhook está ativo, apenas não há ambiente para esse branch)
 
 ### SSL não é gerado
 

@@ -1,0 +1,119 @@
+{
+  "home.title": {
+    "message": "Um site para cada branch"
+  },
+  "home.lead": {
+    "message": "O Forge Test Branches cria um site no Laravel Forge para um branch do git, com banco de dados, SSL e deploy, e remove tudo quando o branch deixa de existir."
+  },
+  "home.start": {
+    "message": "Começar"
+  },
+  "home.introduction": {
+    "message": "Ver o que ele faz"
+  },
+  "home.lifecycle.title": {
+    "message": "Ele dura o mesmo que o branch"
+  },
+  "home.install.title": {
+    "message": "Três comandos até o primeiro ambiente"
+  },
+  "home.install.text": {
+    "message": "O instalador pede o token do Forge, a organização, o servidor e o domínio, e pode acrescentar os jobs ao seu pipeline do GitLab."
+  },
+  "home.install.requirements": {
+    "message": "Precisa de PHP 8.4, Laravel 12.21 ou mais novo e um servidor no Laravel Forge."
+  },
+  "home.next.title": {
+    "message": "Para onde ir agora"
+  },
+  "home.next.gitlab": {
+    "message": "Usar no GitLab CI"
+  },
+  "home.next.gitlab.text": {
+    "message": "Um job manual em cada merge request, e outro que faz a limpeza."
+  },
+  "home.next.github": {
+    "message": "Usar no GitHub Actions"
+  },
+  "home.next.github.text": {
+    "message": "Um workflow que acompanha a vida do pull request."
+  },
+  "home.next.variables": {
+    "message": "Definir as variáveis de cada ambiente"
+  },
+  "home.next.variables.text": {
+    "message": "Credenciais de teste, URLs e prefixos montados a partir do branch."
+  },
+  "home.next.cleanup": {
+    "message": "Remover o que não se usa mais"
+  },
+  "home.next.cleanup.text": {
+    "message": "Por webhook, pelo pipeline ou com uma varredura agendada de órfãos."
+  },
+  "home.description": {
+    "message": "Ambientes de revisão no Laravel Forge para cada branch do git, com banco de dados, SSL e limpeza automática."
+  },
+  "playground.title": {
+    "message": "Experimente um nome de branch"
+  },
+  "playground.label": {
+    "message": "Digite o nome de um branch"
+  },
+  "playground.site": {
+    "message": "Site"
+  },
+  "playground.database": {
+    "message": "Banco e usuário"
+  },
+  "playground.command": {
+    "message": "Comando"
+  },
+  "playground.invalid": {
+    "message": "Use letras sem acento, números, barras, pontos, hifens e sublinhados. O script de deploy recusa qualquer outro caractere."
+  },
+  "lifecycle.open.title": {
+    "message": "Você abre um merge request"
+  },
+  "lifecycle.open.text": {
+    "message": "O pipeline oferece o job que cria o ambiente, ou você mesmo roda o comando."
+  },
+  "lifecycle.create.title": {
+    "message": "O ambiente sobe"
+  },
+  "lifecycle.create.text": {
+    "message": "Banco, usuário, site, arquivo de ambiente, script de deploy e certificado, nesta ordem."
+  },
+  "lifecycle.push.title": {
+    "message": "Cada push faz o deploy"
+  },
+  "lifecycle.push.text": {
+    "message": "O Forge publica o branch de novo, e quem revisa continua usando o mesmo endereço."
+  },
+  "lifecycle.delete.title": {
+    "message": "O branch é apagado"
+  },
+  "lifecycle.delete.text": {
+    "message": "Um webhook remove o site, o banco e o usuário. Nada fica no servidor."
+  },
+  "theme.SearchBar.label": {
+    "message": "Buscar"
+  },
+  "theme.SearchBar.noResultsText": {
+    "message": "Nenhum resultado"
+  },
+  "theme.SearchBar.seeAll": {
+    "message": "Ver todos os resultados"
+  },
+  "theme.SearchPage.emptyResultsTitle": {
+    "message": "Buscar na documentação"
+  },
+  "theme.SearchPage.existingResultsTitle": {
+    "message": "Resultados para \"{query}\""
+  },
+  "theme.SearchPage.noResultsText": {
+    "message": "Nenhuma página corresponde à busca"
+  },
+  "theme.SearchPage.documentsFound.plurals": {
+    "message": "Uma página encontrada|{count} páginas encontradas"
+  }
+}

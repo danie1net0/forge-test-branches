@@ -1,0 +1,29 @@
+{
+  "link.title.Learn": {
+    "message": "Aprender"
+  },
+  "link.title.Look up": {
+    "message": "Consultar"
+  },
+  "link.title.Project": {
+    "message": "Projeto"
+  },
+  "link.item.label.Getting started": {
+    "message": "Primeiros passos"
+  },
+  "link.item.label.Commands": {
+    "message": "Comandos"
+  },
+  "link.item.label.Configuration": {
+    "message": "Configuração"
+  },
+  "link.item.label.Troubleshooting": {
+    "message": "Solução de problemas"
+  },
+  "link.item.label.Releases": {
+    "message": "Versões"
+  },
+  "copyright": {
+    "message": "Licença MIT. Sem vínculo com o Laravel Forge."
+  }
+}
