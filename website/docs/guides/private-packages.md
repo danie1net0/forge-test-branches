@@ -21,7 +21,15 @@ That happens **on the server**, not in the pipeline. So the credential makes two
 ],
 ```
 
-Use `env()` in `composer_auth`, as above, and not the `{env:NAME}` placeholder. The deploy script runs `config:cache` at the end: `env()` is stored with its value, while the placeholder would only be read on the next deploy, when Laravel no longer loads the `.env`, and would be empty.
+Both `env()`, as above, and the `{env:NAME}` placeholder read the `.env` of the site. Prefer `env()`, which works in every version.
+
+:::warning
+Up to version 2.2.3, the placeholder became empty from the second deploy on, and the installation of the private packages failed. After updating the package, send the corrected script to the environments that already exist:
+
+```bash
+php artisan forge-test-branches:update-script --branch=feat/new-checkout
+```
+:::
 
 `composer_auth` has the same structure as [Composer's `auth.json`](https://getcomposer.org/doc/articles/authentication-for-private-packages.md):
 

@@ -15,6 +15,7 @@ git fetch origin feat/new-checkout
 git reset --hard origin/feat/new-checkout
 git clean -fd
 
+$FORGE_PHP artisan config:clear
 # creates auth.json, when composer_auth is set
 $FORGE_COMPOSER install --no-dev --no-interaction --prefer-dist --optimize-autoloader
 # removes auth.json

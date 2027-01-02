@@ -21,7 +21,15 @@ Isso acontece **no servidor**, e não no pipeline. Por isso a credencial faz dua
 ],
 ```
 
-Use `env()` no `composer_auth`, como acima, e não o marcador `{env:NOME}`. O script de deploy roda `config:cache` no fim: o `env()` é guardado já com o valor, enquanto o marcador só seria lido no deploy seguinte, quando o Laravel não carrega mais o `.env`, e ficaria vazio.
+Tanto o `env()`, como acima, quanto o marcador `{env:NOME}` leem o `.env` do site. Prefira o `env()`, que funciona em todas as versões.
+
+:::warning[Atenção]
+Até a versão 2.2.3, o marcador ficava vazio do segundo deploy em diante, e a instalação dos pacotes privados falhava. Depois de atualizar o pacote, envie o script corrigido aos ambientes que já existem:
+
+```bash
+php artisan forge-test-branches:update-script --branch=feat/new-checkout
+```
+:::
 
 O `composer_auth` tem a mesma estrutura do [`auth.json` do Composer](https://getcomposer.org/doc/articles/authentication-for-private-packages.md):
 
