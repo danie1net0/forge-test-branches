@@ -548,8 +548,12 @@ test('uses the slug as the branch when the site has no repository branch', funct
     expect($environments[0]->branch)->toBe('feat-login');
 });
 
-test('obtains a certificate for the site domain when SSL is enabled', function (): void {
-    config(['forge-test-branches.ssl.enabled' => true]);
+test('obtains a certificate for the site domain when SSL is enabled', function (array $configured, array $expected): void {
+    config([
+        'forge-test-branches.ssl.enabled' => true,
+        'forge-test-branches.ssl.verification_method' => $configured[0],
+        'forge-test-branches.ssl.key_type' => $configured[1],
+    ]);
 
     $mocks = makeForgeMocks();
     expectEnvironmentCreation($mocks, 'review_feat_ssl', 'feat-ssl.review.example.com');
@@ -566,7 +570,7 @@ test('obtains a certificate for the site domain when SSL is enabled', function (
         ->andReturn($domainRecord);
     $mocks['domains']->shouldReceive('obtainLetsEncryptCertificate')
         ->once()
-        ->with(12345, 100, 10, 'http-01', 'ecdsa')
+        ->with(12345, 100, 10, ...$expected)
         ->andReturn(new CertificateData(id: 5, serverId: 12345, siteId: 100, domainId: 10, type: 'letsencrypt', requestStatus: 'creating', status: 'installing', active: false));
     $mocks['domains']->shouldReceive('waitForCertificateActivation')
         ->once()
@@ -577,7 +581,10 @@ test('obtains a certificate for the site domain when SSL is enabled', function (
 
     expect($environment)->toBeInstanceOf(EnvironmentData::class)
         ->domain->toBe('feat-ssl.review.example.com');
-});
+})->with([
+    'configured' => [['dns-01', 'rsa'], ['dns-01', 'rsa']],
+    'null, using the defaults' => [[null, null], ['http-01', 'ecdsa']],
+]);
 
 test('rolls back when the domain of the certificate is not found', function (): void {
     config(['forge-test-branches.ssl.enabled' => true]);

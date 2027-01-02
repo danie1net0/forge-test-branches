@@ -333,8 +333,8 @@ class EnvironmentBuilder
 
         $this->forge->domains()->waitForEnabled($serverId, $siteId, $domainRecord->id);
 
-        $verificationMethod = config()->string('forge-test-branches.ssl.verification_method', 'http-01');
-        $keyType = config()->string('forge-test-branches.ssl.key_type', 'ecdsa');
+        $verificationMethod = config('forge-test-branches.ssl.verification_method') ?? 'http-01';
+        $keyType = config('forge-test-branches.ssl.key_type') ?? 'ecdsa';
         $certificate = $this->forge->domains()->obtainLetsEncryptCertificate($serverId, $siteId, $domainRecord->id, $verificationMethod, $keyType);
         $this->forge->domains()->waitForCertificateActivation($serverId, $siteId, $domainRecord->id, $certificate->id);
     }
