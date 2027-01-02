@@ -1,3 +1,10 @@
+## [2.2.2](https://github.com/danie1net0/forge-test-branches/compare/v2.2.1...v2.2.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* use the default SSL options when they are null ([1c669d7](https://github.com/danie1net0/forge-test-branches/commit/1c669d765d4a39df251c4f450ba8a838ca914ec5))
+
 ## [2.2.1](https://github.com/danie1net0/forge-test-branches/compare/v2.2.0...v2.2.1) (2026-12-31)
 
 
