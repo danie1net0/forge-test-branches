@@ -241,7 +241,8 @@ return [
     | Automatically creates auth.json during deployment.
     |
     | Supports placeholders:
-    | - {env:VAR}: replaced with GitLab CI environment variable
+    | - {env:VAR}: replaced with the variable from the .env of the site, on the
+    |   server. Write it there through env_variables, below.
     |
     | Supported auth types:
     | - gitlab-token: GitLab personal/project access tokens

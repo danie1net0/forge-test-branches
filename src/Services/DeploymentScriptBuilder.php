@@ -45,6 +45,7 @@ class DeploymentScriptBuilder
         git clean -fd
 
         if [ -f artisan ]; then
+            \$FORGE_PHP artisan config:clear
             \$FORGE_PHP artisan forge-test-branches:create-auth-json
         fi
 
