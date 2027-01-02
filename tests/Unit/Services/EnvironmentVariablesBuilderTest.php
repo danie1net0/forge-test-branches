@@ -7,6 +7,7 @@ use Ddr\ForgeTestBranches\Services\EnvironmentVariablesBuilder;
 test('replaces the placeholders of the configured variables', function (string|int $value, string $expected): void {
     putenv('REVIEW_KEY=key123');
     putenv('REVIEW_FLAG=true');
+    putenv('REVIEW_S3_key_2=secret2');
     putenv('REVIEW_MISSING');
     config(['forge-test-branches.env_variables' => ['VARIABLE' => $value]]);
 
@@ -14,9 +15,11 @@ test('replaces the placeholders of the configured variables', function (string|i
 
     putenv('REVIEW_KEY');
     putenv('REVIEW_FLAG');
+    putenv('REVIEW_S3_key_2');
 })->with([
     'slug' => ['https://{slug}.example.com', 'https://feat-login.example.com'],
     'environment variable' => ['{env:REVIEW_KEY}', 'key123'],
+    'environment variable with digits and lowercase letters' => ['{env:REVIEW_S3_key_2}', 'secret2'],
     'boolean environment variable' => ['{env:REVIEW_FLAG}', '1'],
     'missing environment variable' => ['{env:REVIEW_MISSING}', ''],
     'both' => ['{slug}-{env:REVIEW_KEY}', 'feat-login-key123'],
