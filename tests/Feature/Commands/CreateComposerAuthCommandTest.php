@@ -40,13 +40,13 @@ test('creates auth.json from a simple configuration', function (): void {
         ->and($content['gitlab-token']['gitlab.com'])->toBe('test-token-123');
 });
 
-test('replaces the {env:VAR} placeholders', function (): void {
-    putenv('TEST_GITLAB_TOKEN=my-secret-token');
+test('replaces the {env:VAR} placeholders', function (string $name): void {
+    putenv("{$name}=my-secret-token");
 
     config([
         'forge-test-branches.composer_auth' => [
             'gitlab-token' => [
-                'gitlab.com' => '{env:TEST_GITLAB_TOKEN}',
+                'gitlab.com' => "{env:{$name}}",
             ],
         ],
     ]);
@@ -59,8 +59,8 @@ test('replaces the {env:VAR} placeholders', function (): void {
 
     expect($content['gitlab-token']['gitlab.com'])->toBe('my-secret-token');
 
-    putenv('TEST_GITLAB_TOKEN');
-});
+    putenv($name);
+})->with(['TEST_GITLAB_TOKEN', 'TEST_gitlab_TOKEN_2']);
 
 test('supports several providers', function (): void {
     config([

@@ -2,16 +2,14 @@
 
 declare(strict_types=1);
 
-use Dotenv\Dotenv;
 use Ddr\ForgeTestBranches\Data\{CertificateData, CreateDatabaseData, CreateDatabaseUserData, CreateSiteData, DatabaseData, DatabaseUserData, DomainData, EnvironmentData, SiteData};
 use Ddr\ForgeTestBranches\Exceptions\ConfigurationException;
-use Ddr\ForgeTestBranches\Integrations\Forge\{ForgeClient, ForgeConnector};
+use Ddr\ForgeTestBranches\Integrations\Forge\ForgeClient;
 use Ddr\ForgeTestBranches\Integrations\Forge\Resources\{DatabaseResource, DatabaseUserResource, DomainResource, SiteResource};
 use Ddr\ForgeTestBranches\Logger;
-use Ddr\ForgeTestBranches\Services\{BranchSanitizer, DeploymentScriptBuilder, DomainBuilder, EnvironmentBuilder};
+use Ddr\ForgeTestBranches\Services\{BranchSanitizer, DatabaseNamer, DeploymentScriptBuilder, DomainBuilder, EnvironmentBuilder, EnvironmentConfigurationValidator, EnvironmentFileMerger, EnvironmentFileUpdater, EnvironmentRemover, EnvironmentVariablesBuilder};
 use Ddr\ForgeTestBranches\Tests\Support\RecordingLogger;
 use Mockery\MockInterface;
-use Saloon\Http\Faking\{MockClient, MockResponse};
 
 beforeEach(function (): void {
     config([
@@ -59,29 +57,6 @@ function makeDatabaseUserData(int $id, string $name, string $status = 'installed
     return new DatabaseUserData(id: $id, serverId: 12345, name: $name, status: $status, createdAt: '2025-07-29T09:00:00Z');
 }
 
-/**
- * @return array{forge: ForgeClient&MockInterface, sites: SiteResource&MockInterface, domains: DomainResource&MockInterface, databases: DatabaseResource&MockInterface, databaseUsers: DatabaseUserResource&MockInterface}
- */
-function makeForgeMocks(): array
-{
-    $resources = [
-        'sites' => Mockery::mock(SiteResource::class),
-        'domains' => Mockery::mock(DomainResource::class),
-        'databases' => Mockery::mock(DatabaseResource::class),
-        'databaseUsers' => Mockery::mock(DatabaseUserResource::class),
-    ];
-
-    $forge = Mockery::mock(ForgeClient::class);
-
-    foreach ($resources as $method => $resource) {
-        $forge->shouldReceive($method)->andReturn($resource);
-    }
-
-    $resources['forge'] = $forge;
-
-    return $resources;
-}
-
 function makeEnvironmentBuilder(ForgeClient $forgeClient, Logger $logger = new RecordingLogger()): EnvironmentBuilder
 {
     return new EnvironmentBuilder(
@@ -90,6 +65,10 @@ function makeEnvironmentBuilder(ForgeClient $forgeClient, Logger $logger = new R
         new DomainBuilder(),
         new DeploymentScriptBuilder(),
         $logger,
+        new EnvironmentConfigurationValidator(),
+        new DatabaseNamer(),
+        new EnvironmentFileUpdater($forgeClient, new EnvironmentVariablesBuilder(), new EnvironmentFileMerger()),
+        new EnvironmentRemover($forgeClient, $logger),
     );
 }
 
@@ -294,6 +273,34 @@ test('finds an existing environment through the Forge API', function (): void {
         ->databaseUserId->toBe(20);
 });
 
+test('finds the database of an environment created by an older version with a long prefix', function (): void {
+    config(['forge-test-branches.database.prefix' => 'review_environment_ofapp_']);
+
+    $mocks = makeForgeMocks();
+    $mocks['sites']->shouldReceive('findByName')->once()->andReturn(makeSiteData(100, 'feat-login.review.example.com'));
+    $mocks['databases']->shouldReceive('findByName')->once()->with(12345, 'review_environment_ofapp_ec2429')->andReturnNull();
+    $mocks['databases']->shouldReceive('findByName')->once()->with(12345, 'review_environment_ofapp__ec2429')->andReturn(makeDatabaseData(1, 'review_environment_ofapp__ec2429'));
+    $mocks['databaseUsers']->shouldReceive('findByName')->once()->with(12345, 'review_environment_ofapp_ec2429')->andReturnNull();
+    $mocks['databaseUsers']->shouldReceive('findByName')->once()->with(12345, 'review_environment_ofapp__ec2429')->andReturn(makeDatabaseUserData(2, 'review_environment_ofapp__ec2429'));
+
+    expect(makeEnvironmentBuilder($mocks['forge'])->find('feat/login'))
+        ->databaseId->toBe(1)
+        ->databaseUserId->toBe(2);
+});
+
+test('looks for the older name only when the current one is not found', function (): void {
+    config(['forge-test-branches.database.prefix' => 'review_environment_ofapp_']);
+
+    $mocks = makeForgeMocks();
+    $mocks['sites']->shouldReceive('findByName')->once()->andReturn(makeSiteData(100, 'feat-login.review.example.com'));
+    $mocks['databases']->shouldReceive('findByName')->once()->with(12345, 'review_environment_ofapp_ec2429')->andReturn(makeDatabaseData(1, 'review_environment_ofapp_ec2429'));
+    $mocks['databaseUsers']->shouldReceive('findByName')->once()->with(12345, 'review_environment_ofapp_ec2429')->andReturn(makeDatabaseUserData(2, 'review_environment_ofapp_ec2429'));
+
+    expect(makeEnvironmentBuilder($mocks['forge'])->find('feat/login'))
+        ->databaseId->toBe(1)
+        ->databaseUserId->toBe(2);
+});
+
 test('returns null when the site does not exist', function (): void {
     $mocks = makeForgeMocks();
 
@@ -340,36 +347,6 @@ test('tells that an environment does not exist', function (): void {
     expect(makeEnvironmentBuilder($mocks['forge'])->exists('feat/not-exists'))->toBeFalse();
 });
 
-test('destroys the resources of the environment in the right order', function (): void {
-    $environment = makeEnvironmentData('feat/hu-456', 200);
-
-    $mocks = makeForgeMocks();
-
-    $mocks['sites']->shouldReceive('delete')->once()->with(12345, 200)->globally()->ordered();
-    $mocks['databaseUsers']->shouldReceive('delete')->once()->with(12345, 2)->globally()->ordered();
-    $mocks['databases']->shouldReceive('delete')->once()->with(12345, 1)->globally()->ordered();
-
-    makeEnvironmentBuilder($mocks['forge'])->destroy($environment);
-});
-
-test('destroys an environment that has no database', function (): void {
-    $environment = new EnvironmentData(
-        branch: 'feat/no-db',
-        slug: 'feat-no-db',
-        domain: 'feat-no-db.review.example.com',
-        serverId: 12345,
-        siteId: 300,
-    );
-
-    $mocks = makeForgeMocks();
-
-    $mocks['sites']->shouldReceive('delete')->once()->with(12345, 300);
-    $mocks['databaseUsers']->shouldNotReceive('delete');
-    $mocks['databases']->shouldNotReceive('delete');
-
-    makeEnvironmentBuilder($mocks['forge'])->destroy($environment);
-});
-
 test('deploys an existing environment', function (): void {
     $environment = makeEnvironmentData('feat/hu-789', 300);
 
@@ -397,97 +374,6 @@ test('creates the database user with the expected data', function (): void {
         ->and(mb_strlen((string) $capturedData['password']))->toBe(32)
         ->and($capturedData['database_ids'])->toBe([1])
         ->and($recorder->environment)->toContain('DB_PASSWORD=' . $capturedData['password']);
-});
-
-test('truncates the database name to 32 characters', function (): void {
-    $mocks = makeForgeMocks();
-    $recorder = expectEnvironmentCreation($mocks, 'review_sprint_16_feature_d2c80c', 'sprint-16-feature-test-branches.review.example.com');
-
-    makeEnvironmentBuilder($mocks['forge'])->create('sprint-16/feature/test-branches');
-
-    $databaseName = $recorder->database->name;
-
-    expect($databaseName)->toBe('review_sprint_16_feature_d2c80c')
-        ->and($recorder->databaseUser->name)->toBe($databaseName);
-});
-
-test('replaces the {slug} and {env:VAR} placeholders of the environment variables', function (): void {
-    putenv('BASE_APP_KEY=key123');
-
-    config([
-        'forge-test-branches.env_variables' => [
-            'APP_URL' => 'https://{slug}.review.example.com',
-            'APP_KEY' => '{env:BASE_APP_KEY}',
-        ],
-    ]);
-
-    $mocks = makeForgeMocks();
-    $recorder = expectEnvironmentCreation($mocks, 'review_test', 'test.review.example.com');
-
-    makeEnvironmentBuilder($mocks['forge'])->create('test');
-
-    expect($recorder->environment)
-        ->toContain('APP_NAME=Laravel')
-        ->toContain('APP_URL=https://test.review.example.com')
-        ->toContain('APP_KEY=key123')
-        ->toContain('DB_DATABASE=review_test')
-        ->toContain('DB_USERNAME=review_test');
-
-    putenv('BASE_APP_KEY');
-});
-
-test('writes the .env values in a format that phpdotenv accepts, without interpolating $', function (): void {
-    config([
-        'forge-test-branches.env_variables' => [
-            'MAIL_FROM_NAME' => 'ESC Solutions',
-            'QUOTED_TEXT' => 'He said "hi" \\o/',
-            'HASH_VALUE' => 'abc#123',
-            'PASSWORD_WITH_DOLLAR' => 'pa$$word',
-            'NAME_WITH_SINGLE_QUOTE' => "O'Brien",
-            'QUOTE_AND_DOLLAR' => "O'Brien \$5 off",
-            'PLAIN_VALUE' => 'https://feat.review.example.com',
-        ],
-    ]);
-
-    $mocks = makeForgeMocks();
-    $recorder = expectEnvironmentCreation($mocks, 'review_feat_quotes', 'feat-quotes.review.example.com');
-
-    makeEnvironmentBuilder($mocks['forge'])->create('feat/quotes');
-
-    // Dotenv::parse() runs the full pipeline, including `$` interpolation,
-    // unlike the raw Parser: it is the only way to prove a dollar sign
-    // survives as a literal character instead of being expanded.
-    $parsedValues = Dotenv::parse($recorder->environment);
-
-    expect($parsedValues)
-        ->toHaveKey('MAIL_FROM_NAME', 'ESC Solutions')
-        ->toHaveKey('QUOTED_TEXT', 'He said "hi" \\o/')
-        ->toHaveKey('HASH_VALUE', 'abc#123')
-        ->toHaveKey('PASSWORD_WITH_DOLLAR', 'pa$$word')
-        ->toHaveKey('NAME_WITH_SINGLE_QUOTE', "O'Brien")
-        ->toHaveKey('QUOTE_AND_DOLLAR', "O'Brien \$5 off")
-        ->and($recorder->environment)
-        ->toContain("PASSWORD_WITH_DOLLAR='pa\$\$word'")
-        ->toContain('PLAIN_VALUE=https://feat.review.example.com')
-        ->toContain('DB_DATABASE=review_feat_quotes');
-});
-
-test('replaces line breaks with spaces, so that the next update merges correctly', function (): void {
-    config([
-        'forge-test-branches.env_variables' => [
-            'MULTI_LINE' => "line one\nline two\r\nline three\rline four",
-        ],
-    ]);
-
-    $mocks = makeForgeMocks();
-    $recorder = expectEnvironmentCreation($mocks, 'review_feat_newline', 'feat-newline.review.example.com');
-
-    makeEnvironmentBuilder($mocks['forge'])->create('feat/newline');
-
-    expect($recorder->environment)
-        ->not->toContain("line one\n")
-        ->and(Dotenv::parse($recorder->environment))
-        ->toHaveKey('MULTI_LINE', 'line one line two line three line four');
 });
 
 test('lists every review environment of the server', function (): void {
@@ -627,8 +513,8 @@ test('does not enable quick deploy when it is disabled', function (): void {
         ->and($recorder->calls)->not->toContain('sites.enableQuickDeploy');
 });
 
-test('throws a configuration error without a valid server_id, creating nothing', function (mixed $serverId): void {
-    config(['forge-test-branches.server_id' => $serverId]);
+test('creates nothing when the configuration is invalid', function (): void {
+    config(['forge-test-branches.server_id' => null]);
 
     $mocks = makeForgeMocks();
     $mocks['databases']->shouldNotReceive('create');
@@ -637,58 +523,32 @@ test('throws a configuration error without a valid server_id, creating nothing',
 
     expect(fn (): EnvironmentData => makeEnvironmentBuilder($mocks['forge'])->create('feat/invalid'))
         ->toThrow(ConfigurationException::class, 'Forge server ID not configured');
-})->with([
-    'missing' => [null],
-    'zero' => [0],
-    'negative' => [-1],
-    'not numeric' => ['abc'],
-    'fraction below one' => ['0.5'],
-]);
+});
 
-test('throws a configuration error for an invalid site type, creating nothing', function (?string $projectType): void {
-    config(['forge-test-branches.site.project_type' => $projectType]);
+test('destroys the environment', function (): void {
+    $mocks = makeForgeMocks();
+    $mocks['sites']->shouldReceive('delete')->once()->with(12345, 100);
+    $mocks['databaseUsers']->shouldReceive('delete')->once()->with(12345, 2);
+    $mocks['databases']->shouldReceive('delete')->once()->with(12345, 1);
+
+    makeEnvironmentBuilder($mocks['forge'])->destroy(makeEnvironmentData());
+});
+
+test('writes the credentials and the configured variables to the environment file', function (): void {
+    config(['forge-test-branches.env_variables' => ['APP_URL' => 'https://{slug}.review.example.com']]);
 
     $mocks = makeForgeMocks();
-    $mocks['databases']->shouldNotReceive('create');
-    $mocks['databaseUsers']->shouldNotReceive('create');
-    $mocks['sites']->shouldNotReceive('create');
+    $recorder = expectEnvironmentCreation($mocks, 'review_feat_login', 'feat-login.review.example.com');
 
-    expect(fn (): EnvironmentData => makeEnvironmentBuilder($mocks['forge'])->create('feat/invalid'))
-        ->toThrow(ConfigurationException::class, "Invalid site type \"{$projectType}\"");
-})->with([
-    'unknown' => ['html'],
-    'missing' => [null],
-]);
+    makeEnvironmentBuilder($mocks['forge'])->create('feat/login');
 
-test('throws a configuration error for an invalid git provider, creating nothing', function (?string $gitProvider): void {
-    config(['forge-test-branches.git.provider' => $gitProvider]);
-
-    $mocks = makeForgeMocks();
-    $mocks['databases']->shouldNotReceive('create');
-    $mocks['databaseUsers']->shouldNotReceive('create');
-    $mocks['sites']->shouldNotReceive('create');
-
-    expect(fn (): EnvironmentData => makeEnvironmentBuilder($mocks['forge'])->create('feat/invalid'))
-        ->toThrow(ConfigurationException::class, "Invalid git provider \"{$gitProvider}\"");
-})->with([
-    'unknown' => ['svn'],
-    'missing' => [null],
-]);
-
-test('throws a configuration error without a repository, creating nothing', function (?string $repository): void {
-    config(['forge-test-branches.git.repository' => $repository]);
-
-    $mocks = makeForgeMocks();
-    $mocks['databases']->shouldNotReceive('create');
-    $mocks['databaseUsers']->shouldNotReceive('create');
-    $mocks['sites']->shouldNotReceive('create');
-
-    expect(fn (): EnvironmentData => makeEnvironmentBuilder($mocks['forge'])->create('feat/invalid'))
-        ->toThrow(ConfigurationException::class, 'Git repository not configured');
-})->with([
-    'missing' => [null],
-    'empty' => [''],
-]);
+    expect($recorder->environment)
+        ->toContain('DB_DATABASE=review_feat_login')
+        ->toContain('DB_USERNAME=review_feat_login')
+        ->toContain("DB_PASSWORD={$recorder->databaseUser->password}")
+        ->toContain('APP_URL=https://feat-login.review.example.com')
+        ->and($recorder->database->name)->toBe('review_feat_login');
+});
 
 test('rolls back the database when its installation times out', function (): void {
     $mocks = makeForgeMocks();
@@ -818,53 +678,6 @@ test('rolls back nothing when no resource was created', function (): void {
         ->toThrow(RuntimeException::class, 'Database creation failed');
 });
 
-test('throws a partial destruction error when a resource cannot be deleted', function (string $failingResource, string $message): void {
-    $mocks = makeForgeMocks();
-
-    foreach (['sites', 'databaseUsers', 'databases'] as $resource) {
-        $expectation = $mocks[$resource]->shouldReceive('delete')->once();
-
-        if ($resource === $failingResource) {
-            $expectation->andThrow(new RuntimeException('Forge is down'));
-        }
-    }
-
-    expect(fn () => makeEnvironmentBuilder($mocks['forge'])->destroy(makeEnvironmentData()))
-        ->toThrow(RuntimeException::class, $message);
-})->with([
-    ['sites', 'Partial destruction: Site: Forge is down'],
-    ['databaseUsers', 'Partial destruction: Database user: Forge is down'],
-    ['databases', 'Partial destruction: Database: Forge is down'],
-]);
-
-test('adds no variables when env_variables is not an array', function (): void {
-    config(['forge-test-branches.env_variables' => 'not-an-array']);
-
-    $mocks = makeForgeMocks();
-    $recorder = expectEnvironmentCreation($mocks, 'review_feat_env', 'feat-env.review.example.com');
-
-    makeEnvironmentBuilder($mocks['forge'])->create('feat/env');
-
-    expect($recorder->environment)->not->toContain('not-an-array');
-});
-
-test('replaces the {env:VAR} placeholder of a missing variable with nothing', function (): void {
-    putenv('NONEXISTENT_VAR');
-
-    config([
-        'forge-test-branches.env_variables' => [
-            'CUSTOM_VAR' => '{env:NONEXISTENT_VAR}',
-        ],
-    ]);
-
-    $mocks = makeForgeMocks();
-    $recorder = expectEnvironmentCreation($mocks, 'review_feat_null', 'feat-null.review.example.com');
-
-    makeEnvironmentBuilder($mocks['forge'])->create('feat/null');
-
-    expect($recorder->environment)->toEndWith("\nCUSTOM_VAR=");
-});
-
 test('sends the deploy script of the environment branch', function (): void {
     $mocks = makeForgeMocks();
     $recorder = expectEnvironmentCreation($mocks, 'review_feat_script', 'feat-script.review.example.com');
@@ -921,67 +734,6 @@ test('creates the site with loosely typed optional settings', function (): void 
         ->zeroDowntimeDeployments->toBeFalse();
 });
 
-test('names the database after the prefix and the slug, within 32 characters', function (?string $prefix, string $branch, string $databaseName): void {
-    config(['forge-test-branches.database.prefix' => $prefix]);
-
-    $mocks = makeForgeMocks();
-    $mocks['databases']->shouldReceive('create')
-        ->once()
-        ->withArgs(fn (int $serverId, CreateDatabaseData $data): bool => $data->name === $databaseName)
-        ->andThrow(new RuntimeException('Name accepted'));
-
-    expect(fn (): EnvironmentData => makeEnvironmentBuilder($mocks['forge'])->create($branch))
-        ->toThrow(RuntimeException::class, 'Name accepted');
-})->with([
-    'exactly 32 characters' => ['review_', 'feat/abcdefghijklmnopqrst', 'review_feat_abcdefghijklmnopqrst'],
-    '33 characters' => ['review_', 'feat/abcdefghijklmnopqrstu', 'review_feat_abcdefghijklm_779e39'],
-    'separator at the cut' => ['review_', 'feat/abcdefghijkl/mnopqrstu', 'review_feat_abcdefghijkl_8d8f63'],
-    'no prefix' => [null, 'feat/abcdefghijklmnopqrstuvwxyz-0', 'feat_abcdefghijklmnopqrst_00a47b'],
-    'prefix with no room for the slug' => ['review_environment_of_app_', 'feat/login', 'review_environment_of_app_ec2429'],
-]);
-
-test('merges the new variables into the current environment file', function (): void {
-    config(['forge-test-branches.env_variables' => ['APP_PORT' => 8080]]);
-
-    $mocks = makeForgeMocks();
-    $recorder = expectEnvironmentCreation($mocks, 'review_feat_login', 'feat-login.review.example.com', implode("\n", [
-        'APP_ENV=local',
-        '',
-        '  # OLD_KEY=old',
-        'APP_KEY=base64:abc==',
-        'NOT_A_VARIABLE',
-        'COLOR=red#',
-    ]));
-
-    makeEnvironmentBuilder($mocks['forge'])->create('feat/login');
-
-    expect($recorder->environment)->toBe(implode("\n", [
-        'APP_ENV=staging',
-        'APP_KEY=base64:abc==',
-        'COLOR=red#',
-        'APP_DEBUG=true',
-        'DB_DATABASE=review_feat_login',
-        'DB_USERNAME=review_feat_login',
-        "DB_PASSWORD={$recorder->databaseUser->password}",
-        'APP_PORT=8080',
-    ]));
-});
-
-test('converts a boolean read by the {env:VAR} placeholder to a string', function (): void {
-    putenv('REVIEW_FLAG=true');
-
-    config(['forge-test-branches.env_variables' => ['FLAG' => '{env:REVIEW_FLAG}']]);
-
-    $mocks = makeForgeMocks();
-    $recorder = expectEnvironmentCreation($mocks, 'review_feat_login', 'feat-login.review.example.com');
-
-    makeEnvironmentBuilder($mocks['forge'])->create('feat/login');
-
-    putenv('REVIEW_FLAG');
-
-    expect($recorder->environment)->toEndWith("\nFLAG=1");
-});
-
 test('logs each step of the creation', function (): void {
     config(['forge-test-branches.ssl.enabled' => true]);
 
@@ -1027,25 +779,6 @@ test('rolls back the site, the user and the database when the site installation 
         ]);
 });
 
-test('keeps rolling back when a resource fails to be deleted, and logs each failure', function (): void {
-    $mocks = makeForgeMocks();
-    expectFailedSiteInstallation($mocks);
-
-    $mocks['sites']->shouldReceive('delete')->once()->andThrow(new RuntimeException('Site delete failed'));
-    $mocks['databaseUsers']->shouldReceive('delete')->once()->andThrow(new RuntimeException('User delete failed'));
-    $mocks['databases']->shouldReceive('delete')->once()->andThrow(new RuntimeException('Database delete failed'));
-
-    $logger = new RecordingLogger();
-
-    expect(fn (): EnvironmentData => makeEnvironmentBuilder($mocks['forge'], $logger)->create('feat/login'))
-        ->toThrow(RuntimeException::class, 'Site installation failed')
-        ->and(array_slice($logger->records, -3))->toBe([
-            ['error', 'Rollback: failed to delete site', ['site_id' => 100, 'error' => 'Site delete failed']],
-            ['error', 'Rollback: failed to delete database user', ['user_id' => 2, 'error' => 'User delete failed']],
-            ['error', 'Rollback: failed to delete database', ['database_id' => 1, 'error' => 'Database delete failed']],
-        ]);
-});
-
 test('logs how many environments were listed', function (): void {
     $mocks = makeForgeMocks();
     $mocks['sites']->shouldReceive('list')->once()->andReturn([makeSiteData(100, 'feat-login.review.example.com')]);
@@ -1054,52 +787,6 @@ test('logs how many environments were listed', function (): void {
     makeEnvironmentBuilder($mocks['forge'], $logger)->listAll();
 
     expect($logger->records)->toBe([['debug', 'Listed environments', ['count' => 1]]]);
-});
-
-test('logs the destruction of the environment', function (): void {
-    $mocks = makeForgeMocks();
-    $mocks['sites']->shouldReceive('delete')->once();
-    $mocks['databaseUsers']->shouldReceive('delete')->once();
-    $mocks['databases']->shouldReceive('delete')->once();
-
-    $logger = new RecordingLogger();
-    makeEnvironmentBuilder($mocks['forge'], $logger)->destroy(makeEnvironmentData());
-
-    expect($logger->records)->toBe([
-        ['info', 'Destroying environment', ['branch' => 'feat/login', 'domain' => 'feat-login.review.example.com', 'site_id' => 100]],
-        ['info', 'Environment destroyed', ['branch' => 'feat/login', 'domain' => 'feat-login.review.example.com']],
-    ]);
-});
-
-test('treats resources that were already removed (404) as destroyed', function (): void {
-    $connector = new ForgeConnector('test-token', 'test-org');
-    $connector->withMockClient(new MockClient([MockResponse::make([], 404), MockResponse::make([], 404), MockResponse::make([], 404)]));
-
-    $logger = new RecordingLogger();
-    makeEnvironmentBuilder(new ForgeClient(connector: $connector), $logger)->destroy(makeEnvironmentData());
-
-    expect(array_slice($logger->records, 1, 3))->toBe([
-        ['debug', 'Site already removed', ['site_id' => 100]],
-        ['debug', 'Database user already removed', ['user_id' => 2]],
-        ['debug', 'Database already removed', ['database_id' => 1]],
-    ]);
-});
-
-test('logs each resource that fails to be destroyed and reports them together', function (): void {
-    $mocks = makeForgeMocks();
-    $mocks['sites']->shouldReceive('delete')->once()->andThrow(new RuntimeException('Site delete failed'));
-    $mocks['databaseUsers']->shouldReceive('delete')->once()->andThrow(new RuntimeException('User delete failed'));
-    $mocks['databases']->shouldReceive('delete')->once()->andThrow(new RuntimeException('Database delete failed'));
-
-    $logger = new RecordingLogger();
-
-    expect(fn () => makeEnvironmentBuilder($mocks['forge'], $logger)->destroy(makeEnvironmentData()))
-        ->toThrow(RuntimeException::class, 'Partial destruction: Site: Site delete failed; Database user: User delete failed; Database: Database delete failed')
-        ->and(array_slice($logger->records, 1))->toBe([
-            ['error', 'Failed to delete site', ['site_id' => 100, 'error' => 'Site delete failed']],
-            ['error', 'Failed to delete database user', ['user_id' => 2, 'error' => 'User delete failed']],
-            ['error', 'Failed to delete database', ['database_id' => 1, 'error' => 'Database delete failed']],
-        ]);
 });
 
 test('logs the deploy before and after triggering it', function (): void {

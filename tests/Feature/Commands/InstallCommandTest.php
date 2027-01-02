@@ -231,9 +231,10 @@ test('adds the review jobs to an existing .gitlab-ci.yml file', function (string
 
     expect(File::get(base_path('.gitlab-ci.yml')))->toBe("{$expected}\n" . gitlabCiJobs());
 })->with([
-    'without stages' => ["test_job:\n  script: test\n", REVIEW_STAGE . "\ntest_job:\n  script: test\n"],
+    'without stages' => ["test_job:\n  script: test\n", REVIEW_STAGE . "  - build\n  - test\n  - deploy\n\ntest_job:\n  script: test\n"],
     'without the review stage' => ["stages:\n  - test\n", REVIEW_STAGE . "  - test\n"],
     'with the review stage' => [REVIEW_STAGE, REVIEW_STAGE],
+    'with a job named after a review' => ["stages:\n  - test\n\ncode_review:\n  stage: test\n", REVIEW_STAGE . "  - test\n\ncode_review:\n  stage: test\n"],
 ]);
 
 test('leaves the .gitlab-ci.yml file untouched when it already has the review jobs', function (): void {

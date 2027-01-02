@@ -3,8 +3,11 @@
 declare(strict_types=1);
 
 use Ddr\ForgeTestBranches\Data\EnvironmentData;
+use Ddr\ForgeTestBranches\Integrations\Forge\ForgeClient;
+use Ddr\ForgeTestBranches\Integrations\Forge\Resources\{DatabaseResource, DatabaseUserResource, DomainResource, SiteResource};
 use Ddr\ForgeTestBranches\Tests\TestCase;
 use Illuminate\Support\Facades\Artisan;
+use Mockery\MockInterface;
 
 uses(TestCase::class)->in(__DIR__);
 
@@ -167,6 +170,29 @@ function makeEnvironmentData(string $branch = 'feat/login', int $siteId = 100): 
         databaseId: 1,
         databaseUserId: 2,
     );
+}
+
+/**
+ * @return array{forge: ForgeClient&MockInterface, sites: SiteResource&MockInterface, domains: DomainResource&MockInterface, databases: DatabaseResource&MockInterface, databaseUsers: DatabaseUserResource&MockInterface}
+ */
+function makeForgeMocks(): array
+{
+    $resources = [
+        'sites' => Mockery::mock(SiteResource::class),
+        'domains' => Mockery::mock(DomainResource::class),
+        'databases' => Mockery::mock(DatabaseResource::class),
+        'databaseUsers' => Mockery::mock(DatabaseUserResource::class),
+    ];
+
+    $forge = Mockery::mock(ForgeClient::class);
+
+    foreach ($resources as $method => $resource) {
+        $forge->shouldReceive($method)->andReturn($resource);
+    }
+
+    $resources['forge'] = $forge;
+
+    return $resources;
 }
 
 /** The output of the last `Artisan::call()`, with the same line endings on every platform. */

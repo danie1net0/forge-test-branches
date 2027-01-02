@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Ddr\ForgeTestBranches\Commands;
 
+use Ddr\ForgeTestBranches\Services\ReviewStageInserter;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 
@@ -14,6 +15,11 @@ class InstallCommand extends Command
     protected $signature = 'forge-test-branches:install';
 
     protected $description = 'Installs and configures the Forge Test Branches package';
+
+    public function __construct(private readonly ReviewStageInserter $reviewStageInserter)
+    {
+        parent::__construct();
+    }
 
     public function handle(): int
     {
@@ -189,22 +195,9 @@ class InstallCommand extends Command
             return;
         }
 
-        File::put($ciPath, $this->addReviewStage($existingContent) . "\n" . $this->extractReviewJobContent($stubContent));
+        File::put($ciPath, $this->reviewStageInserter->insert($existingContent) . "\n" . $this->extractReviewJobContent($stubContent));
 
         $this->components->info('Review apps configuration added to .gitlab-ci.yml.');
-    }
-
-    protected function addReviewStage(string $content): string
-    {
-        if (! str($content)->contains('stages:')) {
-            return "stages:\n  - review\n\n" . $content;
-        }
-
-        if (str($content)->contains('review')) {
-            return $content;
-        }
-
-        return str($content)->replace("stages:\n", "stages:\n  - review\n")->toString();
     }
 
     /**
