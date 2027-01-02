@@ -18,6 +18,7 @@ return RectorConfig::configure()
         ApplyDefaultInsteadOfNullCoalesceRector::class => [
             __DIR__ . '/src/Commands/InstallCommand.php',
             __DIR__ . '/src/Services/BranchPatternMatcher.php',
+            __DIR__ . '/src/Services/EnvironmentBuilder.php',
         ],
     ])
     ->withPhpSets(php84: true)
