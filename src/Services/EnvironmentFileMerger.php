@@ -12,9 +12,10 @@ class EnvironmentFileMerger
 {
     /**
      * A variable and its value, which takes more than one line when a quote
-     * is still open at the end of the first.
+     * is still open at the end of the first. The indentation and `export`
+     * before it stay out of the match, so they are kept.
      */
-    private const string VARIABLE = '/^[^\S\r\n]*(?:export[^\S\r\n]+)?([\w.]+)[^\S\r\n]*=[^\S\r\n]*(?:"[^"\\\\]*+(?:\\\\.[^"\\\\]*+)*+"|\'[^\']*+\')?[^\r\n]*/ms';
+    private const string VARIABLE = '/^[^\S\r\n]*(?:export[^\S\r\n]+)?\K([\w.]+)[^\S\r\n]*=[^\S\r\n]*(?:"[^"\\\\]*+(?:\\\\.[^"\\\\]*+)*+"|\'[^\']*+\')?[^\r\n]*/ms';
 
     /** @param array<string, string> $newVariables */
     public function merge(string $currentFile, array $newVariables): string

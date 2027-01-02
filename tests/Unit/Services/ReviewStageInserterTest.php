@@ -46,6 +46,16 @@ test('keeps the default stages of GitLab when the pipeline declares none', funct
     'key inside a job' => ["test_job:\n  stages:\n    - review\n"],
 ]);
 
+test('fills an empty list of stages with the default stages of GitLab', function (string $pipeline, string $expected): void {
+    expect(new ReviewStageInserter()->insert($pipeline))->toBe($expected);
+})->with([
+    'empty inline list' => ["stages: []\n\nunit:\n  script: test\n", "stages:\n  - review\n  - build\n  - test\n  - deploy\n\nunit:\n  script: test\n"],
+    'empty inline list with a space and a comment' => ["stages: [ ] # none\n", "stages:\n  - review\n  - build\n  - test\n  - deploy # none\n"],
+    'no value' => ["stages:\n\n# unit tests\nunit:\n  script:\n    - test\n", "stages:\n  - review\n  - build\n  - test\n  - deploy\n\n# unit tests\nunit:\n  script:\n    - test\n"],
+    'no value at the end of the file' => ['stages:', "stages:\n  - review\n  - build\n  - test\n  - deploy"],
+    'Windows line endings' => ["stages: []\r\nunit:\r\n  script: test\r\n", "stages:\n  - review\n  - build\n  - test\n  - deploy\r\nunit:\r\n  script: test\r\n"],
+]);
+
 test('is shared by the container', function (): void {
     expect(resolve(ReviewStageInserter::class))->toBe(resolve(ReviewStageInserter::class));
 });

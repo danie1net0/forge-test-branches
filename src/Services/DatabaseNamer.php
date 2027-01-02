@@ -48,7 +48,9 @@ class DatabaseNamer
 
     /**
      * Up to 2.2.0 only the slug was shortened, never the prefix, so a prefix
-     * of 25 characters or more gave another name.
+     * of 25 characters or more gave another name. From 26 on, the available
+     * length is negative and cuts the slug from its end: this is how those
+     * versions behaved, and the name has to match theirs.
      */
     private function nameBeforeVersion221(string $slug): string
     {

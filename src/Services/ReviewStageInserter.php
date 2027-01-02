@@ -14,10 +14,13 @@ class ReviewStageInserter
      * so they are written along with the new one to keep the existing jobs
      * valid.
      */
-    private const string DEFAULT_STAGES = "stages:\n  - review\n  - build\n  - test\n  - deploy\n\n";
+    private const string DEFAULT_STAGES = "stages:\n  - review\n  - build\n  - test\n  - deploy";
 
     /** The top-level `stages` key with its list, either `[a, b]` or one item per line. */
     private const string STAGES = '/^stages:[^\S\r\n]*(?:\[[^\]]*\]|(?:#[^\r\n]*)?(?:\R[^\S\r\n]*(?:[-#][^\r\n]*)?(?=\R|\z))*)/m';
+
+    /** The `stages` key with no item, either `[]` or nothing before the next key. */
+    private const string EMPTY_STAGES = '/^stages:[^\S\r\n]*(?:\[\s*\])?(?=[^\S\r\n]*(?:#[^\r\n]*)?(?:\R|\z))(?!(?:[^\S\r\n]*(?:#[^\r\n]*)?\R)+[^\S\r\n]*-)/m';
 
     private const string REVIEW_ITEM = '/(?:^[^\S\r\n]*-|[\[,])\s*(["\']?)review\1\s*(?:[,\]#]|$)/m';
 
@@ -30,7 +33,11 @@ class ReviewStageInserter
         $stages = str($pipeline)->match(self::STAGES);
 
         if ($stages->isEmpty()) {
-            return self::DEFAULT_STAGES . $pipeline;
+            return self::DEFAULT_STAGES . "\n\n" . $pipeline;
+        }
+
+        if ($stages->isMatch(self::EMPTY_STAGES)) {
+            return str($pipeline)->replaceMatches(self::EMPTY_STAGES, self::DEFAULT_STAGES)->toString();
         }
 
         if ($stages->isMatch(self::REVIEW_ITEM)) {

@@ -33,8 +33,8 @@ test('replaces the variables in place and keeps everything else', function (): v
 test('replaces the variable in whatever format it is written', function (string $current, string $expected): void {
     expect(new EnvironmentFileMerger()->merge($current, ['NAME' => 'new']))->toBe($expected);
 })->with([
-    'spaces' => ["  NAME = old\nB=1\n", "NAME=new\nB=1\n"],
-    'export' => ["export NAME=old\nB=1", "NAME=new\nB=1"],
+    'spaces' => ["  NAME = old\nB=1\n", "  NAME=new\nB=1\n"],
+    'export' => ["export NAME=old\nB=1", "export NAME=new\nB=1"],
     'empty value' => ["NAME=\nB=1", "NAME=new\nB=1"],
     'double quotes over several lines' => ["NAME=\"one\n\\\"two\\\"\nB=2\"\nB=1", "NAME=new\nB=1"],
     'single quotes over several lines' => ["NAME='one\nB=2'\nB=1", "NAME=new\nB=1"],
