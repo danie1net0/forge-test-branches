@@ -9,7 +9,7 @@ use Ddr\ForgeTestBranches\Exceptions\DomainNotFoundException;
 use Ddr\ForgeTestBranches\Integrations\Forge\ForgeClient;
 use Ddr\ForgeTestBranches\Logger;
 use Illuminate\Container\Attributes\Singleton;
-use Illuminate\Support\Str;
+use Illuminate\Support\{LazyCollection, Str};
 use Throwable;
 
 #[Singleton]
@@ -142,9 +142,9 @@ class EnvironmentBuilder
             return null;
         }
 
-        $databaseName = $this->databaseNamer->name($slug);
-        $database = $this->forge->databases()->findByName($serverId, $databaseName);
-        $databaseUser = $this->forge->databaseUsers()->findByName($serverId, $databaseName);
+        $databaseNames = LazyCollection::make($this->databaseNamer->knownNames($slug));
+        $database = $databaseNames->map(fn (string $name): ?DatabaseData => $this->forge->databases()->findByName($serverId, $name))->filter()->first();
+        $databaseUser = $databaseNames->map(fn (string $name): ?DatabaseUserData => $this->forge->databaseUsers()->findByName($serverId, $name))->filter()->first();
 
         return new EnvironmentData(
             branch: $branch,

@@ -273,6 +273,34 @@ test('finds an existing environment through the Forge API', function (): void {
         ->databaseUserId->toBe(20);
 });
 
+test('finds the database of an environment created by an older version with a long prefix', function (): void {
+    config(['forge-test-branches.database.prefix' => 'review_environment_ofapp_']);
+
+    $mocks = makeForgeMocks();
+    $mocks['sites']->shouldReceive('findByName')->once()->andReturn(makeSiteData(100, 'feat-login.review.example.com'));
+    $mocks['databases']->shouldReceive('findByName')->once()->with(12345, 'review_environment_ofapp_ec2429')->andReturnNull();
+    $mocks['databases']->shouldReceive('findByName')->once()->with(12345, 'review_environment_ofapp__ec2429')->andReturn(makeDatabaseData(1, 'review_environment_ofapp__ec2429'));
+    $mocks['databaseUsers']->shouldReceive('findByName')->once()->with(12345, 'review_environment_ofapp_ec2429')->andReturnNull();
+    $mocks['databaseUsers']->shouldReceive('findByName')->once()->with(12345, 'review_environment_ofapp__ec2429')->andReturn(makeDatabaseUserData(2, 'review_environment_ofapp__ec2429'));
+
+    expect(makeEnvironmentBuilder($mocks['forge'])->find('feat/login'))
+        ->databaseId->toBe(1)
+        ->databaseUserId->toBe(2);
+});
+
+test('looks for the older name only when the current one is not found', function (): void {
+    config(['forge-test-branches.database.prefix' => 'review_environment_ofapp_']);
+
+    $mocks = makeForgeMocks();
+    $mocks['sites']->shouldReceive('findByName')->once()->andReturn(makeSiteData(100, 'feat-login.review.example.com'));
+    $mocks['databases']->shouldReceive('findByName')->once()->with(12345, 'review_environment_ofapp_ec2429')->andReturn(makeDatabaseData(1, 'review_environment_ofapp_ec2429'));
+    $mocks['databaseUsers']->shouldReceive('findByName')->once()->with(12345, 'review_environment_ofapp_ec2429')->andReturn(makeDatabaseUserData(2, 'review_environment_ofapp_ec2429'));
+
+    expect(makeEnvironmentBuilder($mocks['forge'])->find('feat/login'))
+        ->databaseId->toBe(1)
+        ->databaseUserId->toBe(2);
+});
+
 test('returns null when the site does not exist', function (): void {
     $mocks = makeForgeMocks();
 
