@@ -9,6 +9,7 @@ const slugs = [
   ['correção', 'corre-o'],
   ['///', ''],
   ['a'.repeat(70), 'a'.repeat(63)],
+  [`${'a'.repeat(62)}/b`, `${'a'.repeat(62)}-`],
 ];
 
 for (const [branch, slug] of slugs) {

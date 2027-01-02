@@ -28,7 +28,7 @@ jobs:
       FORGE_GIT_PROVIDER: github
       FORGE_GIT_REPOSITORY: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - uses: shivammathur/setup-php@v2
         with:
