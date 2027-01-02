@@ -39,6 +39,11 @@ test('replaces the variable in whatever format it is written', function (string 
     'double quotes over several lines' => ["NAME=\"one\n\\\"two\\\"\nB=2\"\nB=1", "NAME=new\nB=1"],
     'single quotes over several lines' => ["NAME='one\nB=2'\nB=1", "NAME=new\nB=1"],
     'quote that is never closed' => ["NAME=\"old\nB=1", "NAME=new\nB=1"],
+    'comment after the value' => ["NAME=old # note\nB=1", "NAME=new # note\nB=1"],
+    'comment after an empty value' => ["NAME= # note\nB=1", "NAME=new # note\nB=1"],
+    'comment after a quoted value with a hash' => ["NAME=\"one # two\"  # note\nB=1", "NAME=new  # note\nB=1"],
+    'hash inside the value' => ["NAME=old#1\nB=1", "NAME=new\nB=1"],
+    'comment before a Windows line ending' => ["NAME=old # note\r\nB=1", "NAME=new # note\r\nB=1"],
     'repeated variable' => ["NAME=a\nB=1\nNAME=b", "NAME=new\nB=1\nNAME=new"],
     'Windows line endings' => ["NAME=old\r\nB=1\r\n", "NAME=new\r\nB=1\r\n"],
 ]);
