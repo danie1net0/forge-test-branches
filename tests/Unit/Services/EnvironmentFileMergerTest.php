@@ -5,22 +5,61 @@ declare(strict_types=1);
 use Ddr\ForgeTestBranches\Services\EnvironmentFileMerger;
 use Dotenv\Dotenv;
 
-test('merges the new variables into the current environment file', function (): void {
+test('replaces the variables in place and keeps everything else', function (): void {
     $current = implode("\n", [
+        '# Application',
         'APP_ENV=local',
         '',
-        '  # OLD_KEY=old',
+        '  # APP_PORT=80',
         'APP_KEY=base64:abc==',
         'NOT_A_VARIABLE',
         'COLOR=red#',
+        '',
     ]);
 
-    expect(new EnvironmentFileMerger()->merge($current, ['APP_ENV' => 'staging', 'APP_PORT' => '8080']))->toBe(implode("\n", [
+    expect(new EnvironmentFileMerger()->merge($current, ['APP_ENV' => 'staging', 'APP_PORT' => '8080', 'APP_URL' => 'https://a.test']))->toBe(implode("\n", [
+        '# Application',
         'APP_ENV=staging',
+        '',
+        '  # APP_PORT=80',
         'APP_KEY=base64:abc==',
+        'NOT_A_VARIABLE',
         'COLOR=red#',
         'APP_PORT=8080',
+        'APP_URL=https://a.test',
     ]));
+});
+
+test('replaces the variable in whatever format it is written', function (string $current, string $expected): void {
+    expect(new EnvironmentFileMerger()->merge($current, ['NAME' => 'new']))->toBe($expected);
+})->with([
+    'spaces' => ["  NAME = old\nB=1\n", "NAME=new\nB=1\n"],
+    'export' => ["export NAME=old\nB=1", "NAME=new\nB=1"],
+    'empty value' => ["NAME=\nB=1", "NAME=new\nB=1"],
+    'double quotes over several lines' => ["NAME=\"one\n\\\"two\\\"\nB=2\"\nB=1", "NAME=new\nB=1"],
+    'single quotes over several lines' => ["NAME='one\nB=2'\nB=1", "NAME=new\nB=1"],
+    'quote that is never closed' => ["NAME=\"old\nB=1", "NAME=new\nB=1"],
+    'repeated variable' => ["NAME=a\nB=1\nNAME=b", "NAME=new\nB=1\nNAME=new"],
+    'Windows line endings' => ["NAME=old\r\nB=1\r\n", "NAME=new\r\nB=1\r\n"],
+]);
+
+test('does not mistake other text for the variable', function (string $current): void {
+    expect(new EnvironmentFileMerger()->merge($current, ['NAME' => 'new']))->toBe("{$current}\nNAME=new");
+})->with([
+    'longer name' => ['APP_NAME=old'],
+    'name as a prefix' => ['NAME_FULL=old'],
+    'inside the value of another variable' => ["KEY=\"begin\nNAME=old\nend\""],
+]);
+
+test('writes only the new variables when the file is empty', function (): void {
+    expect(new EnvironmentFileMerger()->merge('', ['A' => '1', 'B' => '2']))->toBe("A=1\nB=2");
+});
+
+test('gives the same file when merging the same variables again', function (): void {
+    $variables = ['APP_ENV' => 'staging', 'MAIL_FROM' => "O'Brien \$5"];
+    $file = new EnvironmentFileMerger()->merge("# Application\nAPP_ENV=local\n", $variables);
+
+    expect(new EnvironmentFileMerger()->merge($file, $variables))->toBe($file);
 });
 
 test('writes each value in a format that phpdotenv reads back, without interpolating $', function (string $value, string $line): void {

@@ -5,41 +5,39 @@ declare(strict_types=1);
 namespace Ddr\ForgeTestBranches\Services;
 
 use Illuminate\Container\Attributes\Singleton;
+use Illuminate\Support\Stringable;
 
 #[Singleton]
 class EnvironmentFileMerger
 {
+    /**
+     * A variable and its value, which takes more than one line when a quote
+     * is still open at the end of the first.
+     */
+    private const string VARIABLE = '/^[^\S\r\n]*(?:export[^\S\r\n]+)?([\w.]+)[^\S\r\n]*=[^\S\r\n]*(?:"[^"\\\\]*+(?:\\\\.[^"\\\\]*+)*+"|\'[^\']*+\')?[^\r\n]*/ms';
+
     /** @param array<string, string> $newVariables */
-    public function merge(string $currentEnv, array $newVariables): string
+    public function merge(string $currentFile, array $newVariables): string
     {
-        $existing = [];
+        $lines = [];
 
-        foreach (str($currentEnv)->explode("\n") as $line) {
-            if (str($line)->trim()->startsWith('#')) {
-                continue;
-            }
-
-            $parts = str($line)->explode('=', 2);
-
-            if (count($parts) === 2) {
-                $existing[$parts[0]] = $parts[1];
-            }
+        foreach ($newVariables as $name => $value) {
+            $lines[$name] = "{$name}={$this->formatEnvironmentValue($value)}";
         }
 
-        $formattedVariables = array_map(
-            $this->formatEnvironmentValue(...),
-            $newVariables,
-        );
+        $mergedFile = str($currentFile)
+            ->replaceMatches(self::VARIABLE, fn (array $variable): string => $lines[$variable[1]] ?? $variable[0]);
 
-        $merged = array_merge($existing, $formattedVariables);
+        $missingLines = array_diff_key($lines, str($currentFile)->matchAll(self::VARIABLE)->flip()->all());
 
-        $result = [];
-
-        foreach ($merged as $key => $value) {
-            $result[] = "{$key}={$value}";
+        if ($missingLines === []) {
+            return $mergedFile->toString();
         }
 
-        return implode("\n", $result);
+        return $mergedFile
+            ->whenNotEmpty(fn (Stringable $file): Stringable => $file->finish("\n"))
+            ->append(implode("\n", $missingLines))
+            ->toString();
     }
 
     /**
@@ -50,9 +48,8 @@ class EnvironmentFileMerger
      * double quotes are used only when the value itself contains a single
      * quote, escaping what phpdotenv still treats specially inside them.
      *
-     * merge() re-reads the current file split by line, so a
-     * literal newline inside a value would corrupt it on the next update
-     * even though phpdotenv itself allows a newline inside quotes.
+     * A line break becomes a space, so that each variable written here stays
+     * on a line of its own.
      */
     private function formatEnvironmentValue(string $value): string
     {
