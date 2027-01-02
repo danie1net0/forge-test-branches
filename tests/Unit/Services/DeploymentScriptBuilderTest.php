@@ -78,6 +78,18 @@ test('creates auth.json before composer install and removes it after', function 
         ->toContain('artisan forge-test-branches:create-auth-json --cleanup');
 });
 
+test('clears the configuration cached by the previous deploy before creating auth.json', function (): void {
+    config([
+        'forge-test-branches.deploy.script' => null,
+        'forge-test-branches.deploy.seed' => false,
+    ]);
+
+    $builder = new DeploymentScriptBuilder();
+    $script = $builder->build('feat/hu-123');
+
+    expect($script)->toMatch('/\$FORGE_PHP artisan config:clear\R +\$FORGE_PHP artisan forge-test-branches:create-auth-json\R/');
+});
+
 test('throws when the branch name has invalid characters', function (): void {
     config(['forge-test-branches.deploy.script' => null]);
 
