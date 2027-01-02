@@ -1,3 +1,15 @@
+## [2.2.3](https://github.com/danie1net0/forge-test-branches/compare/v2.2.2...v2.2.3) (2027-01-02)
+
+
+### Bug Fixes
+
+* accept digits and lowercase letters in {env:VAR} placeholders ([6a482d6](https://github.com/danie1net0/forge-test-branches/commit/6a482d63aeed04fde05e8d4532acc9b623fec8b5))
+* add the review stage to an empty list and keep export in the environment file ([b873a74](https://github.com/danie1net0/forge-test-branches/commit/b873a749f5c018bb6ab79bbd0b8eee73a3250858))
+* add the review stage whenever the pipeline lacks it ([c50c5fc](https://github.com/danie1net0/forge-test-branches/commit/c50c5fc3287487947d24e310c0a69597597d8c4c))
+* find databases that older versions named with a long prefix ([cc68170](https://github.com/danie1net0/forge-test-branches/commit/cc681705e45d3592e52ae6a7a6ccf85570adb17f))
+* keep comments and blank lines in the remote environment file ([7190f78](https://github.com/danie1net0/forge-test-branches/commit/7190f782aedde8a8550ecc90134f793e842ee64a))
+* keep the comment after a replaced environment variable ([03de5bc](https://github.com/danie1net0/forge-test-branches/commit/03de5bcb11567343373b51831ffba127803c4183))
+
 ## [2.2.2](https://github.com/danie1net0/forge-test-branches/compare/v2.2.1...v2.2.2) (2027-01-02)
 
 
