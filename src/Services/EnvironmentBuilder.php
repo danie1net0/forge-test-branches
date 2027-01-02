@@ -4,49 +4,33 @@ declare(strict_types=1);
 
 namespace Ddr\ForgeTestBranches\Services;
 
-use Closure;
-use Ddr\ForgeTestBranches\Data\{CreateDatabaseData, CreateDatabaseUserData, CreateSiteData, DatabaseData, DatabaseUserData, DomainData, EnvironmentData, SiteData};
-use Ddr\ForgeTestBranches\Exceptions\{ConfigurationException, DomainNotFoundException};
+use Ddr\ForgeTestBranches\Data\{CreateDatabaseData, CreateDatabaseUserData, CreateSiteData, CreatedResourcesData, DatabaseData, DatabaseUserData, DomainData, EnvironmentData, SiteData, UpdateEnvironmentFileData};
+use Ddr\ForgeTestBranches\Exceptions\DomainNotFoundException;
 use Ddr\ForgeTestBranches\Integrations\Forge\ForgeClient;
 use Ddr\ForgeTestBranches\Logger;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Support\Str;
-use RuntimeException;
-use Saloon\Exceptions\Request\Statuses\NotFoundException;
 use Throwable;
 
 #[Singleton]
 class EnvironmentBuilder
 {
-    /** @var array<int, string> */
-    private const array VALID_SITE_TYPES = [
-        'laravel', 'symfony', 'statamic', 'wordpress', 'phpmyadmin',
-        'php', 'nextjs', 'nuxtjs', 'static-html', 'other', 'custom',
-    ];
-
-    /** @var array<int, string> */
-    private const array VALID_GIT_PROVIDERS = ['gitlab', 'github', 'bitbucket'];
-
-    /**
-     * MySQL truncates identifiers at 63 bytes, but usernames are capped at
-     * 32 characters — well below the 63 the Forge API allows for a database
-     * name. The same generated name is reused for both, so it is truncated
-     * to the tighter limit.
-     */
-    private const int MAX_MYSQL_IDENTIFIER_LENGTH = 32;
-
     public function __construct(
         protected ForgeClient $forge,
         protected BranchSanitizer $sanitizer,
         protected DomainBuilder $domainBuilder,
         protected DeploymentScriptBuilder $scriptBuilder,
         protected Logger $logger,
+        protected EnvironmentConfigurationValidator $configurationValidator,
+        protected DatabaseNamer $databaseNamer,
+        protected EnvironmentFileUpdater $environmentFileUpdater,
+        protected EnvironmentRemover $remover,
     ) {
     }
 
     public function create(string $branch): EnvironmentData
     {
-        $this->assertConfigurationIsValid();
+        $this->configurationValidator->validate();
 
         $slug = $this->sanitizer->sanitize($branch);
         $domain = $this->domainBuilder->build($slug);
@@ -73,7 +57,14 @@ class EnvironmentBuilder
             $this->forge->sites()->waitForInstallation($serverId, $site->id);
             $this->logger->debug('Site installed with git repository', ['branch' => $branch]);
 
-            $this->updateEnvironmentFile($serverId, $site->id, $database->name, $databaseUser->name, $databasePassword, $slug);
+            $this->environmentFileUpdater->update(new UpdateEnvironmentFileData(
+                serverId: $serverId,
+                siteId: $site->id,
+                slug: $slug,
+                databaseName: $database->name,
+                databaseUser: $databaseUser->name,
+                databasePassword: $databasePassword,
+            ));
             $this->updateDeploymentScript($serverId, $site->id, $branch);
 
             if (config('forge-test-branches.ssl.enabled') === true) {
@@ -89,7 +80,12 @@ class EnvironmentBuilder
             $this->logger->info('Environment created', ['branch' => $branch, 'domain' => $domain, 'site_id' => $site->id]);
         } catch (Throwable $throwable) {
             $this->logger->error('Environment creation failed, rolling back', ['branch' => $branch, 'error' => $throwable->getMessage()]);
-            $this->rollbackCreation($serverId, $site, $database, $databaseUser);
+            $this->remover->rollback(new CreatedResourcesData(
+                serverId: $serverId,
+                siteId: $site?->id,
+                databaseId: $database?->id,
+                databaseUserId: $databaseUser?->id,
+            ));
 
             throw $throwable;
         }
@@ -146,7 +142,7 @@ class EnvironmentBuilder
             return null;
         }
 
-        $databaseName = $this->buildDatabaseName($slug);
+        $databaseName = $this->databaseNamer->name($slug);
         $database = $this->forge->databases()->findByName($serverId, $databaseName);
         $databaseUser = $this->forge->databaseUsers()->findByName($serverId, $databaseName);
 
@@ -168,19 +164,7 @@ class EnvironmentBuilder
 
     public function destroy(EnvironmentData $environment): void
     {
-        $this->logger->info('Destroying environment', ['branch' => $environment->branch, 'domain' => $environment->domain, 'site_id' => $environment->siteId]);
-
-        $errors = array_filter([
-            $this->deleteSite($environment),
-            $this->deleteDatabaseUser($environment),
-            $this->deleteDatabase($environment),
-        ]);
-
-        if ($errors !== []) {
-            throw new RuntimeException('Partial destruction: ' . implode('; ', $errors));
-        }
-
-        $this->logger->info('Environment destroyed', ['branch' => $environment->branch, 'domain' => $environment->domain]);
+        $this->remover->destroy($environment);
     }
 
     public function deploy(EnvironmentData $environment): void
@@ -192,27 +176,9 @@ class EnvironmentBuilder
         $this->logger->info('Deploy triggered', ['branch' => $environment->branch, 'domain' => $environment->domain]);
     }
 
-    protected function buildDatabaseName(string $slug): string
-    {
-        $prefix = config('forge-test-branches.database.prefix');
-        $name = str($slug)->replace('-', '_')->prepend($prefix);
-
-        if ($name->length() <= self::MAX_MYSQL_IDENTIFIER_LENGTH) {
-            return $name->toString();
-        }
-
-        $suffix = str(md5($slug))->substr(0, 6)->prepend('_');
-
-        return $name
-            ->substr(0, self::MAX_MYSQL_IDENTIFIER_LENGTH - $suffix->length())
-            ->rtrim('_')
-            ->append($suffix->toString())
-            ->toString();
-    }
-
     protected function createDatabase(int $serverId, string $slug): DatabaseData
     {
-        $name = $this->buildDatabaseName($slug);
+        $name = $this->databaseNamer->name($slug);
 
         return $this->forge->databases()->create(
             $serverId,
@@ -223,7 +189,7 @@ class EnvironmentBuilder
     /** @return array{DatabaseUserData, string} */
     protected function createDatabaseUser(int $serverId, string $slug, DatabaseData $database): array
     {
-        $username = $this->buildDatabaseName($slug);
+        $username = $this->databaseNamer->name($slug);
         $password = Str::password(32, letters: true, numbers: true, symbols: false, spaces: false);
 
         $user = $this->forge->databaseUsers()->create(
@@ -261,62 +227,6 @@ class EnvironmentBuilder
         );
     }
 
-    protected function updateEnvironmentFile(int $serverId, int $siteId, string $databaseName, string $databaseUser, string $databasePassword, string $slug): void
-    {
-        $currentEnv = $this->forge->sites()->getEnvironmentFile($serverId, $siteId);
-
-        $envVariables = [
-            'APP_ENV' => 'staging',
-            'APP_DEBUG' => 'true',
-            'DB_DATABASE' => $databaseName,
-            'DB_USERNAME' => $databaseUser,
-            'DB_PASSWORD' => $databasePassword,
-        ];
-
-        $envVariables = array_merge($envVariables, $this->buildEnvironmentVariables($slug));
-
-        $updatedEnv = $this->mergeEnvVariables($currentEnv, $envVariables);
-
-        $this->forge->sites()->updateEnvironmentFile($serverId, $siteId, $updatedEnv);
-
-        // The write above is asynchronous (202): confirm it actually landed
-        // before the deploy script runs and reads the file.
-        $this->forge->sites()->waitForEnvironmentFileContaining($serverId, $siteId, "DB_DATABASE={$databaseName}");
-    }
-
-    /** @param array<string, string> $newVariables */
-    protected function mergeEnvVariables(string $currentEnv, array $newVariables): string
-    {
-        $existing = [];
-
-        foreach (str($currentEnv)->explode("\n") as $line) {
-            if (str($line)->trim()->startsWith('#')) {
-                continue;
-            }
-
-            $parts = str($line)->explode('=', 2);
-
-            if (count($parts) === 2) {
-                $existing[$parts[0]] = $parts[1];
-            }
-        }
-
-        $formattedVariables = array_map(
-            $this->formatEnvironmentValue(...),
-            $newVariables,
-        );
-
-        $merged = array_merge($existing, $formattedVariables);
-
-        $result = [];
-
-        foreach ($merged as $key => $value) {
-            $result[] = "{$key}={$value}";
-        }
-
-        return implode("\n", $result);
-    }
-
     protected function updateDeploymentScript(int $serverId, int $siteId, string $branch): void
     {
         $script = $this->scriptBuilder->build($branch);
@@ -337,188 +247,5 @@ class EnvironmentBuilder
         $keyType = config('forge-test-branches.ssl.key_type') ?? 'ecdsa';
         $certificate = $this->forge->domains()->obtainLetsEncryptCertificate($serverId, $siteId, $domainRecord->id, $verificationMethod, $keyType);
         $this->forge->domains()->waitForCertificateActivation($serverId, $siteId, $domainRecord->id, $certificate->id);
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    protected function buildEnvironmentVariables(string $slug): array
-    {
-        $customVariables = config('forge-test-branches.env_variables', []);
-
-        if (! is_array($customVariables)) {
-            return [];
-        }
-
-        $variables = [];
-
-        foreach ($customVariables as $key => $value) {
-            $processed = str($value)->replace('{slug}', $slug)->toString();
-            $processed = $this->replaceEnvPlaceholders($processed);
-            $variables[$key] = $processed;
-        }
-
-        return $variables;
-    }
-
-    protected function replaceEnvPlaceholders(string $value): string
-    {
-        return str($value)
-            ->replaceMatches('/\{env:([A-Z_]+)\}/', fn (array $matches): string => (string) env($matches[1]))
-            ->toString();
-    }
-
-    /**
-     * Forge validates the file it receives with phpdotenv, which rejects
-     * unquoted values containing whitespace, quotes, a backslash or `#`,
-     * and interpolates `$` in both unquoted and double-quoted values. A
-     * value needing quotes is therefore single-quoted to stay literal;
-     * double quotes are used only when the value itself contains a single
-     * quote, escaping what phpdotenv still treats specially inside them.
-     *
-     * mergeEnvVariables() re-reads the current file split by line, so a
-     * literal newline inside a value would corrupt it on the next update
-     * even though phpdotenv itself allows a newline inside quotes.
-     */
-    private function formatEnvironmentValue(string $value): string
-    {
-        $value = str($value)->replace(["\r\n", "\r", "\n"], ' ')->toString();
-
-        if (! str($value)->isMatch('/[\s#\'"\\\\$]/')) {
-            return $value;
-        }
-
-        if (! str($value)->contains("'")) {
-            return "'{$value}'";
-        }
-
-        return '"' . addcslashes($value, '"\\$') . '"';
-    }
-
-    private function assertConfigurationIsValid(): void
-    {
-        $serverId = config('forge-test-branches.server_id');
-
-        if (! is_numeric($serverId) || (int) $serverId <= 0) {
-            throw ConfigurationException::missingServerId();
-        }
-
-        $projectType = (string) config('forge-test-branches.site.project_type');
-
-        if (! in_array($projectType, self::VALID_SITE_TYPES, true)) {
-            throw ConfigurationException::invalidProjectType($projectType);
-        }
-
-        $gitProvider = (string) config('forge-test-branches.git.provider');
-
-        if (! in_array($gitProvider, self::VALID_GIT_PROVIDERS, true)) {
-            throw ConfigurationException::invalidGitProvider($gitProvider);
-        }
-
-        $repository = config('forge-test-branches.git.repository');
-
-        if (! is_string($repository) || $repository === '') {
-            throw ConfigurationException::missingRepository();
-        }
-    }
-
-    private function deleteSite(EnvironmentData $environment): ?string
-    {
-        return $this->deleteResourceQuietly(
-            label: 'Site',
-            context: ['site_id' => $environment->siteId],
-            delete: function () use ($environment): void {
-                $this->forge->sites()->delete($environment->serverId, $environment->siteId);
-            },
-        );
-    }
-
-    private function deleteDatabaseUser(EnvironmentData $environment): ?string
-    {
-        $databaseUserId = $environment->databaseUserId;
-
-        if ($databaseUserId === null) {
-            return null;
-        }
-
-        return $this->deleteResourceQuietly(
-            label: 'Database user',
-            context: ['user_id' => $databaseUserId],
-            delete: function () use ($environment, $databaseUserId): void {
-                $this->forge->databaseUsers()->delete($environment->serverId, $databaseUserId);
-            },
-        );
-    }
-
-    private function deleteDatabase(EnvironmentData $environment): ?string
-    {
-        $databaseId = $environment->databaseId;
-
-        if ($databaseId === null) {
-            return null;
-        }
-
-        return $this->deleteResourceQuietly(
-            label: 'Database',
-            context: ['database_id' => $databaseId],
-            delete: function () use ($environment, $databaseId): void {
-                $this->forge->databases()->delete($environment->serverId, $databaseId);
-            },
-        );
-    }
-
-    /**
-     * Deletes a resource, tolerating that it may already be gone (404).
-     * Returns null on success, or an error message prefixed with the label
-     * so the caller can aggregate failures across multiple resources.
-     *
-     * @param array<string, mixed> $context
-     * @param Closure(): void $delete
-     */
-    private function deleteResourceQuietly(string $label, array $context, Closure $delete): ?string
-    {
-        try {
-            $delete();
-        } catch (NotFoundException) {
-            $this->logger->debug("{$label} already removed", $context);
-
-            return null;
-        } catch (Throwable $throwable) {
-            $this->logger->error('Failed to delete ' . str($label)->lower(), [...$context, 'error' => $throwable->getMessage()]);
-
-            return "{$label}: {$throwable->getMessage()}";
-        }
-
-        return null;
-    }
-
-    private function rollbackCreation(int $serverId, ?SiteData $site, ?DatabaseData $database, ?DatabaseUserData $databaseUser): void
-    {
-        if ($site instanceof SiteData) {
-            try {
-                $this->forge->sites()->delete($serverId, $site->id);
-                $this->logger->debug('Rollback: site deleted', ['site_id' => $site->id]);
-            } catch (Throwable $throwable) {
-                $this->logger->error('Rollback: failed to delete site', ['site_id' => $site->id, 'error' => $throwable->getMessage()]);
-            }
-        }
-
-        if ($databaseUser instanceof DatabaseUserData) {
-            try {
-                $this->forge->databaseUsers()->delete($serverId, $databaseUser->id);
-                $this->logger->debug('Rollback: database user deleted', ['user_id' => $databaseUser->id]);
-            } catch (Throwable $throwable) {
-                $this->logger->error('Rollback: failed to delete database user', ['user_id' => $databaseUser->id, 'error' => $throwable->getMessage()]);
-            }
-        }
-
-        if ($database instanceof DatabaseData) {
-            try {
-                $this->forge->databases()->delete($serverId, $database->id);
-                $this->logger->debug('Rollback: database deleted', ['database_id' => $database->id]);
-            } catch (Throwable $throwable) {
-                $this->logger->error('Rollback: failed to delete database', ['database_id' => $database->id, 'error' => $throwable->getMessage()]);
-            }
-        }
     }
 }
