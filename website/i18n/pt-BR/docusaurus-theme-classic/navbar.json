@@ -1,0 +1,11 @@
+{
+  "item.label.Docs": {
+    "message": "Documentação"
+  },
+  "item.label.Configuration": {
+    "message": "Configuração"
+  },
+  "item.label.Troubleshooting": {
+    "message": "Solução de problemas"
+  }
+}

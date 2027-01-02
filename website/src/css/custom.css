@@ -1,0 +1,180 @@
+@import '@fontsource-variable/overpass';
+@import '@fontsource-variable/overpass-mono';
+
+/* A line map: the trunk is navy, the branch is magenta, and everything else stays quiet. */
+:root {
+  --trunk: #1b2a5c;
+  --branch: #c9186a;
+
+  --ifm-font-family-base: 'Overpass Variable', system-ui, sans-serif;
+  --ifm-font-family-monospace: 'Overpass Mono Variable', ui-monospace, Menlo, monospace;
+  --ifm-heading-font-weight: 800;
+  --ifm-heading-color: #1b2a5c;
+  --ifm-font-color-base: #25304f;
+  --ifm-line-height-base: 1.65;
+  --ifm-code-font-size: 88%;
+  --ifm-h1-font-size: 2.5rem;
+  --ifm-navbar-height: 4rem;
+  --ifm-navbar-shadow: none;
+  --ifm-navbar-search-input-background-color: #eef1f8;
+  --ifm-navbar-search-input-placeholder-color: #56618a;
+  --ifm-global-radius: 6px;
+
+  --ifm-color-primary: #c9186a;
+  --ifm-color-primary-dark: #b5165f;
+  --ifm-color-primary-darker: #ab145a;
+  --ifm-color-primary-darkest: #8d114a;
+  --ifm-color-primary-light: #dd1a75;
+  --ifm-color-primary-lighter: #e31f7b;
+  --ifm-color-primary-lightest: #e83f8e;
+
+  --ifm-background-color: #ffffff;
+  --ifm-footer-background-color: #eef1f8;
+  --ifm-toc-border-color: #d5dbea;
+  --ifm-code-background: #eef1f8;
+  --code-surface: #f4f6fb;
+  --docusaurus-highlighted-code-line-bg: #e1e6f3;
+}
+
+[data-theme='dark'] {
+  --trunk: #93a9ee;
+  --branch: #ff6ba6;
+
+  --ifm-heading-color: #f2f4fc;
+  --ifm-font-color-base: #d3daee;
+
+  --ifm-color-primary: #ff7fb2;
+  --ifm-color-primary-dark: #ff5b9c;
+  --ifm-color-primary-darker: #ff4991;
+  --ifm-color-primary-darkest: #ff1371;
+  --ifm-color-primary-light: #ffa3c8;
+  --ifm-color-primary-lighter: #ffb5d3;
+  --ifm-color-primary-lightest: #ffebf3;
+
+  --ifm-background-color: #162044;
+  --ifm-background-surface-color: #1d2950;
+  --ifm-navbar-background-color: #162044;
+  --ifm-navbar-search-input-background-color: #26335f;
+  --ifm-navbar-search-input-placeholder-color: #c3ccea;
+  --ifm-footer-background-color: #111935;
+  --ifm-toc-border-color: #32406e;
+  --ifm-code-background: #26335f;
+  --code-surface: #111935;
+  --docusaurus-highlighted-code-line-bg: #26335f;
+}
+
+.navbar {
+  border-bottom: 1px solid var(--ifm-toc-border-color);
+}
+
+.navbar__title {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.015em;
+}
+
+.markdown {
+  max-width: 74ch;
+}
+
+.markdown table {
+  display: table;
+  width: 100%;
+  font-size: 0.95rem;
+}
+
+.markdown table tr {
+  border: 0;
+  border-bottom: 1px solid var(--ifm-toc-border-color);
+  background: none;
+}
+
+.markdown table thead {
+  background: none;
+}
+
+.markdown table thead tr {
+  border-bottom-width: 2px;
+}
+
+.markdown th,
+.markdown td {
+  padding: 10px 16px 10px 0;
+  border: 0;
+  text-align: left;
+  vertical-align: top;
+}
+
+code {
+  font-variant-ligatures: none;
+}
+
+/* The theme sets these headings in capitals. */
+[class*='admonitionHeading'] {
+  text-transform: none;
+}
+
+.markdown code {
+  border: 0;
+}
+
+div[class*='codeBlockContainer'],
+div[class*='codeBlockContainer'] pre {
+  background: var(--code-surface) !important;
+  box-shadow: none;
+}
+
+/* The text sits on the button colour: white on magenta, navy on the light pink of the dark theme. */
+.button--primary {
+  font-weight: 700;
+}
+
+[data-theme='dark'] .button--primary {
+  color: #111935;
+}
+
+/* The current page is a stop on the line. */
+.menu__link {
+  position: relative;
+}
+
+.menu__link--active:not(.menu__link--sublist) {
+  background: none;
+  font-weight: 700;
+}
+
+.menu__link--active:not(.menu__link--sublist)::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 3px solid var(--branch);
+  border-radius: 50%;
+}
+
+.footer .text--center {
+  text-align: left;
+}
+
+.footer__link-item:hover {
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 3px solid var(--branch);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .markdown table {
+    display: block;
+    overflow-x: auto;
+  }
+}
